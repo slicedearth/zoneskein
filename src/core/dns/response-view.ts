@@ -66,7 +66,7 @@ export function observedAnswer(response: DnsResponse): {
           : 'records';
     return {
       kind: 'records',
-      label: `${count} ${label}`,
+      label: `${String(count)} ${label}`,
       records: chain.records,
       aliases: chain.aliases,
     };

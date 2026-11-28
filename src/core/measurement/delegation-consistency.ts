@@ -4,7 +4,11 @@ import { parseZoneSnippet } from '../zone/parser';
 import { recordTarget } from '../zone/record-semantics';
 import type { ZoneDocument } from '../zone/types';
 
-export type AuthoritySample = { server: string; capturedAt: string; text: string };
+export interface AuthoritySample {
+  server: string;
+  capturedAt: string;
+  text: string;
+}
 export function compareSerial(serial: number, reference: number) {
   const delta = (serial - reference) >>> 0;
   return delta === 0

@@ -1,3 +1,4 @@
+import { ROOT_DNSKEY_CAPTURE } from '../../test/root-dnskey-capture';
 import { bytesBase64 } from '../technical-text';
 import { encode } from '@dnsquery/dns-packet';
 import { expect, it, vi } from 'vitest';
@@ -56,4 +57,18 @@ it('validates local packet binding, capture dates and anchor identity', async ()
     /anchor set/,
   );
   await expect(run({ evidence: Array.from({ length: 81 }) })).rejects.toThrow(/too many/);
+});
+
+it('revalidates a signed public root packet offline without trusting the saved conclusion', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  try {
+    const result = await replayDnssec(
+      JSON.stringify({ ...ROOT_DNSKEY_CAPTURE, state: 'bogus' }),
+    );
+    expect(result.missing).toEqual([]);
+    expect(result.report.state).toBe('secure');
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    fetch.mockRestore();
+  }
 });

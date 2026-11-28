@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 interface CopyButtonProps {
   readonly disabled?: boolean;
+  readonly feedbackKey?: string;
   readonly label?: string;
   readonly resolveText?: () => string;
   readonly text: string;
@@ -14,6 +15,7 @@ interface CopyFeedback {
 
 export function CopyButton({
   disabled = false,
+  feedbackKey,
   label = 'Copy',
   resolveText,
   text,
@@ -34,18 +36,21 @@ export function CopyButton({
     try {
       copiedText = resolveText?.() ?? text;
       await navigator.clipboard.writeText(copiedText);
-      setFeedback({ state: 'copied', text: copiedText });
+      setFeedback({ state: 'copied', text: feedbackKey ?? copiedText });
     } catch {
-      setFeedback({ state: 'failed', text: copiedText });
+      setFeedback({ state: 'failed', text: feedbackKey ?? copiedText });
     }
     window.clearTimeout(timeout.current);
     timeout.current = window.setTimeout(
-      () => setFeedback((current) => (current?.text === copiedText ? null : current)),
+      () =>
+        setFeedback((current) =>
+          current?.text === (feedbackKey ?? copiedText) ? null : current,
+        ),
       1800,
     );
   }
 
-  const state = disabled || feedback?.text !== text ? 'idle' : feedback.state;
+  const state = disabled || feedback?.text !== (feedbackKey ?? text) ? 'idle' : feedback.state;
   const visible = state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label;
   return (
     <span>

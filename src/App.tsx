@@ -507,7 +507,6 @@ export function App() {
       </main>
 
       <footer>
-        <p>Follow the evidence, mind the loose ends, and publish only when you’re ready.</p>
         <div>
           <a href={href('privacy/')}>Privacy</a>
           <a href={href('source/')}>Source</a>

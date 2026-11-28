@@ -761,7 +761,9 @@ export function LookupPage() {
               More types
               {selected.filter((t) => !DEFAULT_RECORD_TYPES.some((d) => d === t)).length
                 ? ' (' +
-                  selected.filter((t) => !DEFAULT_RECORD_TYPES.some((d) => d === t)).length +
+                  String(
+                    selected.filter((t) => !DEFAULT_RECORD_TYPES.some((d) => d === t)).length,
+                  ) +
                   ' selected)'
                 : ''}
             </summary>

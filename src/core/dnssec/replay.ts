@@ -30,7 +30,7 @@ type CaptureFields = Partial<
 function obj(v: unknown): CaptureFields {
   if (!v || typeof v !== 'object' || Array.isArray(v))
     throw new Error('Invalid DNSSEC evidence structure.');
-  return v as CaptureFields;
+  return v;
 }
 function date(v: unknown) {
   if (
@@ -125,13 +125,13 @@ export async function replayDnssec(source: string, signal?: AbortSignal) {
   const missing: string[] = [];
   const report = await validateDnssecChain(
     target.value.absolute,
-    async (name, type) => {
+    (name, type) => {
       const row = packets.get(name.toLowerCase() + '|' + type)?.shift();
       if (!row) {
         missing.push(name + ' ' + type);
-        throw new Error('Missing packet: ' + name + ' ' + type);
+        return Promise.reject(new Error('Missing packet: ' + name + ' ' + type));
       }
-      return row;
+      return Promise.resolve(row);
     },
     {
       now: Date.parse(asOf),

@@ -1,13 +1,3 @@
-import {
-  forceCenter,
-  forceCollide,
-  forceLink,
-  forceManyBody,
-  forceRadial,
-  forceSimulation,
-  type SimulationLinkDatum,
-  type SimulationNodeDatum,
-} from 'd3-force';
 import { drag, type D3DragEvent } from 'd3-drag';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom';
@@ -15,25 +5,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { EvidenceBundle, EvidenceNode } from '../core/evidence/types';
 
-interface LayoutNode extends SimulationNodeDatum {
-  readonly evidence: EvidenceNode;
-  readonly id: string;
-  readonly orbitRadius: number;
-}
-
-interface LayoutLink extends SimulationLinkDatum<LayoutNode> {
-  readonly label: string;
-}
-
-const WIDTH = 1_100;
-const HEIGHT = 700;
-
-function nodeRadius(node: EvidenceNode): number {
-  if (node.kind === 'subject') return 24;
-  if (node.kind === 'resolver') return 19;
-  if (node.kind === 'uncertainty') return 18;
-  return 15;
-}
+import {
+  layout,
+  nodeRadius,
+  WIDTH,
+  HEIGHT,
+  type LayoutNode,
+  type LayoutLink,
+} from '../core/evidence/layout';
+const emptyGraph: ReturnType<typeof layout> = { nodes: [], links: [] };
 
 function clippedLabel(value: string, maximum: number): string {
   return value.length > maximum ? `${value.slice(0, maximum - 1)}…` : value;
@@ -48,82 +28,6 @@ function graphLabel(node: EvidenceNode): string {
   if (type === 'OPT') return type;
   if (type === 'RRSIG') return `${type} · ${detail.trim().split(/\s+/u).at(-1) ?? 'record'}`;
   return `${type} · ${clippedLabel(detail, 17)}`;
-}
-
-function layout(bundle: EvidenceBundle): {
-  readonly links: readonly LayoutLink[];
-  readonly nodes: readonly LayoutNode[];
-} {
-  let recordIndex = 0;
-  const orbitAssignments = bundle.nodes.map((evidence) => {
-    if (evidence.kind === 'subject') return 0;
-    if (evidence.kind === 'resolver') return 90;
-    if (evidence.kind === 'record' || evidence.kind === 'authority') {
-      const orbit = recordIndex % 2 === 0 ? 185 : 265;
-      recordIndex += 1;
-      return orbit;
-    }
-    return 305;
-  });
-  const orbitCounts = new Map<number, number>();
-  for (const orbit of orbitAssignments)
-    orbitCounts.set(orbit, (orbitCounts.get(orbit) ?? 0) + 1);
-  const orbitIndices = new Map<number, number>();
-  const nodes: LayoutNode[] = bundle.nodes.map((evidence, index) => {
-    const orbitRadius = orbitAssignments[index] ?? 0;
-    const orbitIndex = orbitIndices.get(orbitRadius) ?? 0;
-    const orbitCount = orbitCounts.get(orbitRadius) ?? 1;
-    orbitIndices.set(orbitRadius, orbitIndex + 1);
-    const phase = orbitRadius === 265 || orbitRadius === 305 ? Math.PI / orbitCount : 0;
-    const angle = (orbitIndex / orbitCount) * Math.PI * 2 - Math.PI / 2 + phase;
-    return {
-      evidence,
-      id: evidence.id,
-      orbitRadius,
-      x: WIDTH / 2 + Math.cos(angle) * orbitRadius,
-      y: HEIGHT / 2 + Math.sin(angle) * orbitRadius,
-    };
-  });
-  const links: LayoutLink[] = bundle.links.map((link) => ({
-    label: link.label,
-    source: link.source,
-    target: link.target,
-  }));
-  const simulation = forceSimulation(nodes)
-    .randomSource(() => 0.5)
-    .force(
-      'link',
-      forceLink<LayoutNode, LayoutLink>(links)
-        .id((node) => node.id)
-        .distance((link) =>
-          link.label === 'answer' || link.label === 'authority' || link.label === 'additional'
-            ? 245
-            : 140,
-        )
-        .strength(0.2),
-    )
-    .force('charge', forceManyBody().strength(-280).distanceMax(360))
-    .force(
-      'collide',
-      forceCollide<LayoutNode>()
-        .radius((node) => nodeRadius(node.evidence) + 29)
-        .strength(0.92),
-    )
-    .force(
-      'orbit',
-      forceRadial<LayoutNode>((node) => node.orbitRadius, WIDTH / 2, HEIGHT / 2).strength(
-        (node) => (node.evidence.kind === 'subject' ? 1 : 0.94),
-      ),
-    )
-    .force('centre', forceCenter(WIDTH / 2, HEIGHT / 2))
-    .stop();
-  for (let tick = 0; tick < 320; tick += 1) simulation.tick();
-  for (const node of nodes) {
-    const radius = nodeRadius(node.evidence);
-    node.x = Math.max(radius + 12, Math.min(WIDTH - radius - 12, node.x ?? WIDTH / 2));
-    node.y = Math.max(radius + 12, Math.min(HEIGHT - radius - 12, node.y ?? HEIGHT / 2));
-  }
-  return { links, nodes };
 }
 
 function endpoint(value: string | number | LayoutNode): LayoutNode | null {
@@ -144,7 +48,39 @@ export function EvidenceGraph({ bundle }: { readonly bundle: EvidenceBundle }) {
   const viewportRef = useRef<SVGGElement | null>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [selectedId, setSelectedId] = useState(bundle.nodes[0]?.id ?? '');
-  const graph = useMemo(() => layout(bundle), [bundle]);
+  const small = useMemo(() => (bundle.nodes.length <= 24 ? layout(bundle) : null), [bundle]);
+  const [finished, setFinished] = useState<{
+    bundle: EvidenceBundle;
+    graph: ReturnType<typeof layout> | null;
+  } | null>(null);
+  useEffect(() => {
+    if (small) return;
+    let active = true;
+    let worker: Worker | undefined;
+    const finish = (graph: ReturnType<typeof layout> | null) => {
+      if (active) setFinished({ bundle, graph });
+      worker?.terminate();
+    };
+    try {
+      worker = new Worker(new URL('../core/evidence/layout-worker.ts', import.meta.url), {
+        type: 'module',
+      });
+      worker.onmessage = (event: MessageEvent<ReturnType<typeof layout>>) => finish(event.data);
+      worker.onerror = () => finish(null);
+      worker.onmessageerror = () => finish(null);
+      worker.postMessage(bundle);
+    } catch {
+      void Promise.resolve().then(() => finish(null));
+    }
+    return () => {
+      active = false;
+      worker?.terminate();
+    };
+  }, [small, bundle]);
+  const graph = small ?? (finished?.bundle === bundle ? finished.graph : null) ?? emptyGraph;
+  const pending = !small && finished?.bundle !== bundle;
+  const failed = !small && !pending && finished?.graph === null;
+  const labels = useMemo(() => new Map(bundle.nodes.map((n) => [n.id, n.label])), [bundle]);
   const selected = bundle.nodes.find((node) => node.id === selectedId) ?? bundle.nodes[0];
 
   useEffect(() => {
@@ -180,7 +116,7 @@ export function EvidenceGraph({ bundle }: { readonly bundle: EvidenceBundle }) {
         .attr('y2', (link) => endpoint(link.target)?.y ?? 0);
     };
     const nodes = select(svg).selectAll<SVGGElement, LayoutNode>('.evidence-node');
-    nodes.call(
+    nodes.data(graph.nodes).call(
       drag<SVGGElement, LayoutNode>()
         .on('start', function () {
           select(this).classed('is-dragging', true);
@@ -217,7 +153,12 @@ export function EvidenceGraph({ bundle }: { readonly bundle: EvidenceBundle }) {
           Reset view
         </button>
       </div>
-      <div className="evidence-graph-frame">
+      {pending || failed ? (
+        <p role="status">
+          {pending ? 'Laying out the map…' : 'Map unavailable. The evidence tables are below.'}
+        </p>
+      ) : null}
+      <div className="evidence-graph-frame" hidden={pending || failed}>
         <svg
           aria-labelledby="evidence-graph-title evidence-graph-description"
           className="evidence-graph"
@@ -327,7 +268,7 @@ export function EvidenceGraph({ bundle }: { readonly bundle: EvidenceBundle }) {
           )}
         </article>
       )}
-      <details className="graph-data-fallback">
+      <details className="graph-data-fallback" open={failed || undefined}>
         <summary>
           Accessible evidence tables ({bundle.nodes.length} nodes, {bundle.links.length}{' '}
           relationships)
@@ -385,13 +326,9 @@ export function EvidenceGraph({ bundle }: { readonly bundle: EvidenceBundle }) {
             <tbody>
               {bundle.links.map((link, index) => (
                 <tr key={`${link.source}-${link.target}-${link.kind}-${String(index)}`}>
-                  <td>
-                    {bundle.nodes.find((node) => node.id === link.source)?.label ?? link.source}
-                  </td>
+                  <td>{labels.get(link.source) ?? link.source}</td>
                   <td>{link.kind}</td>
-                  <td>
-                    {bundle.nodes.find((node) => node.id === link.target)?.label ?? link.target}
-                  </td>
+                  <td>{labels.get(link.target) ?? link.target}</td>
                   <td>{link.label}</td>
                 </tr>
               ))}

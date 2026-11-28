@@ -4,7 +4,7 @@ const parent =
   '@ 300 IN NS ns\n@ 300 IN NS outside.test.\nns 90 IN A 192.0.2.1\noutside.test. 60 IN A 192.0.2.9';
 const child = (serial: number) =>
   ';; flags: qr aa; QUERY: 1\n@ 300 IN SOA ns hostmaster ' +
-  serial +
+  String(serial) +
   ' 10 20 30 40\n@ 300 IN NS ns\nns 100 IN A 192.0.2.2';
 it('distinguishes absent observations, true disagreement and serial wraparound', () => {
   const result = delegationConsistency('example.org', parent, [

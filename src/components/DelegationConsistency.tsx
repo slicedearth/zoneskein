@@ -129,7 +129,10 @@ export function DelegationConsistency() {
               <p>
                 SOA serial: {r.serial ?? 'Not recorded'}
                 {r.serial !== null
-                  ? ' · ' + r.serialOrder + ' relative to ' + result.reference
+                  ? ' · ' +
+                    r.serialOrder +
+                    ' relative to ' +
+                    (result.reference ?? 'the first serial')
                   : ''}
               </p>
               {r.glue.map((g) => (

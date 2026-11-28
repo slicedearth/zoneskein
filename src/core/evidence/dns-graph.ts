@@ -18,8 +18,7 @@ export interface DnsGraphObservation {
   readonly response?: DnsResponse;
 }
 
-const MAX_GRAPH_NODES = 160;
-const MAX_GRAPH_LINKS = 320;
+import { MAX_GRAPH_NODES, MAX_GRAPH_LINKS } from './types';
 const MAX_DEPENDENCIES_PER_RECORD = 20;
 
 function normaliseName(value: string): string {

@@ -6,10 +6,10 @@ import { PublicDocumentPage, SourceChecksumPage } from './PublicDocumentPage';
 afterEach(() => vi.unstubAllGlobals());
 
 describe('public document routes', () => {
-  it('renders Markdown notices with semantic headings and an explicit raw download', () => {
+  it('renders Markdown notices with semantic headings and an explicit raw download', async () => {
     render(<PublicDocumentPage documentId="privacy" />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 2, name: 'Browser storage' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Download raw PRIVACY.md' })).toHaveAttribute(
       'href',
@@ -17,27 +17,26 @@ describe('public document routes', () => {
     );
   });
 
-  it('keeps document cross-references on semantic routes and renders tables accessibly', () => {
+  it('keeps document cross-references on semantic routes and renders tables accessibly', async () => {
     const { rerender } = render(<PublicDocumentPage documentId="source" />);
 
-    expect(screen.getByRole('link', { name: 'View its SHA-256 checksum' })).toHaveAttribute(
-      'href',
-      '/source-checksum/',
-    );
+    expect(
+      await screen.findByRole('link', { name: 'View its SHA-256 checksum' }),
+    ).toHaveAttribute('href', '/source-checksum/');
 
     rerender(<PublicDocumentPage documentId="third-party-notices" />);
-    const table = screen.getByRole('region', { name: 'Document table' });
+    const table = await screen.findByRole('region', { name: 'Document table' });
     expect(table).toHaveAttribute('tabindex', '0');
     expect(table).toHaveTextContent('@dnsquery/dns-packet');
   });
 
-  it('places the controlling plain-text licence inside a titled document', () => {
+  it('places the controlling plain-text licence inside a titled document', async () => {
     render(<PublicDocumentPage documentId="licence" />);
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'GNU Affero General Public License' }),
     ).toBeVisible();
-    expect(screen.getByText(/END OF TERMS AND CONDITIONS/iu)).toBeVisible();
+    expect(await screen.findByText(/END OF TERMS AND CONDITIONS/iu)).toBeVisible();
   });
 
   it('loads the build-specific source checksum without treating it as a signature', async () => {

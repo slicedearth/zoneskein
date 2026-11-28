@@ -48,7 +48,7 @@ function reply(values: string[], flags = 0x8180, alias = false) {
     queryTimeMs: 2,
   };
 }
-const line = (v: string, ttl = 300) => 'www ' + ttl + ' IN A ' + v;
+const line = (v: string, ttl = 300) => 'www ' + String(ttl) + ' IN A ' + v;
 it('compares the full intended RRset rather than accepting one matching record', () => {
   const t = target(line('192.0.2.1'), line('192.0.2.2') + '\n' + line('192.0.2.3'));
   expect(verifyChangeAnswer(t, reply(['192.0.2.3', '192.0.2.2'])).status).toBe(

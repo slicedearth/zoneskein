@@ -9,6 +9,7 @@ it('checks wildcard TXT at the base and CAA on the original identifier', async (
   const lookup: DnsResolver = {
     definition: RESOLVERS.google,
     query: vi.fn<DnsResolver['query']>(async (q) => {
+      await Promise.resolve();
       calls.push(q.name.ascii + ' ' + q.type);
       const fixture = (type: string, typeCode: number, data: unknown): DnsRecord => ({
         type,

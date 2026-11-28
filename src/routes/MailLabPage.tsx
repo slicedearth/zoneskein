@@ -10,15 +10,8 @@ import {
   type BimiRecord,
   type BimiSvgReport,
 } from '../core/mail/bimi';
-import {
-  inspectCertificate,
-  verifyTlsaAssociation,
-  type CertificateInspection,
-} from '../core/mail/certificate';
-import {
-  parseDmarcAggregateXml,
-  type DmarcAggregateReport,
-} from '../core/mail/dmarc-aggregate';
+import type { CertificateInspection } from '../core/mail/certificate';
+import { groupMailReports, type ParsedReport } from '../core/mail/report-groups';
 import {
   authorMtaStsPolicy,
   mtaStsMxCoverage,
@@ -28,48 +21,34 @@ import {
 import { MAIL_REPORT_ARCHIVE_LIMITS } from '../core/mail/report-archive';
 import { extractMailReportPayloadsAsync } from '../core/mail/report-archive-client';
 import { RequestLifetime } from '../core/request-lifetime';
-import {
-  parseTlsAggregateJson,
-  parseTlsRptRecord,
-  type TlsAggregateReport,
-  type TlsRptRecord,
-} from '../core/mail/tlsrpt';
+import { parseTlsRptRecord, type TlsRptRecord } from '../core/mail/tlsrpt';
 import { stringifyTechnicalEvidence } from '../core/technical-text';
 
 type Mode = 'reports' | 'transport' | 'certificate' | 'bimi' | 'arc';
-type ParsedReport =
-  | { readonly kind: 'dmarc'; readonly name: string; readonly report: DmarcAggregateReport }
-  | { readonly kind: 'tls'; readonly name: string; readonly report: TlsAggregateReport };
-
 interface CertificateResult {
   readonly inspection: CertificateInspection;
   readonly tlsa: { readonly matches: boolean; readonly reason: string } | null;
 }
 
-function decodeUtf8(bytes: Uint8Array): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch (cause) {
-    throw new Error('The report is not valid UTF-8 text.', { cause });
-  }
-}
-
-function ReportsResults({ reports }: { readonly reports: readonly ParsedReport[] }) {
-  const totals = reports.reduce(
-    (sum, item) =>
-      item.kind === 'dmarc'
-        ? {
-            dmarcMessages: sum.dmarcMessages + item.report.summary.total,
-            tlsFailed: sum.tlsFailed,
-            tlsSuccessful: sum.tlsSuccessful,
-          }
-        : {
-            dmarcMessages: sum.dmarcMessages,
-            tlsFailed: sum.tlsFailed + item.report.summary.failed,
-            tlsSuccessful: sum.tlsSuccessful + item.report.summary.successful,
-          },
-    { dmarcMessages: 0, tlsFailed: 0, tlsSuccessful: 0 },
-  );
+function ReportsResults({ reports: inputs }: { readonly reports: readonly ParsedReport[] }) {
+  const reports = groupMailReports(inputs);
+  const totals = reports
+    .filter((item) => !item.conflict)
+    .reduce(
+      (sum, item) =>
+        item.kind === 'dmarc'
+          ? {
+              dmarcMessages: sum.dmarcMessages + item.report.summary.total,
+              tlsFailed: sum.tlsFailed,
+              tlsSuccessful: sum.tlsSuccessful,
+            }
+          : {
+              dmarcMessages: sum.dmarcMessages,
+              tlsFailed: sum.tlsFailed + item.report.summary.failed,
+              tlsSuccessful: sum.tlsSuccessful + item.report.summary.successful,
+            },
+      { dmarcMessages: 0, tlsFailed: 0, tlsSuccessful: 0 },
+    );
   return (
     <section className="results" aria-labelledby="mail-report-results-title">
       <div className="section-heading">
@@ -81,7 +60,9 @@ function ReportsResults({ reports }: { readonly reports: readonly ParsedReport[]
           <StatusBadge tone="pass">Parsed locally</StatusBadge>
           <CopyButton
             label="Copy report evidence JSON"
-            text={stringifyTechnicalEvidence({ reports, totals }, 2)}
+            text=""
+            feedbackKey={reports.map((r) => r.digest).join(':')}
+            resolveText={() => stringifyTechnicalEvidence({ reports, totals }, 2)}
           />
         </div>
       </div>
@@ -108,7 +89,15 @@ function ReportsResults({ reports }: { readonly reports: readonly ParsedReport[]
           item.kind === 'dmarc' ? (
             <article className="result-panel" key={`${item.name}-${String(index)}`}>
               <div className="result-heading">
-                <h3>{item.name}</h3>
+                <div>
+                  <h3>{item.name}</h3>
+                  {item.names.length > 1 ? (
+                    <p>Identical copies counted once: {item.names.join(' · ')}</p>
+                  ) : null}
+                  {item.conflict ? (
+                    <p>Conflicting copies of this report ID. Excluded from totals.</p>
+                  ) : null}
+                </div>
                 <StatusBadge tone={item.report.errors.length === 0 ? 'pass' : 'warning'}>
                   DMARC aggregate
                 </StatusBadge>
@@ -195,7 +184,15 @@ function ReportsResults({ reports }: { readonly reports: readonly ParsedReport[]
           ) : (
             <article className="result-panel" key={`${item.name}-${String(index)}`}>
               <div className="result-heading">
-                <h3>{item.name}</h3>
+                <div>
+                  <h3>{item.name}</h3>
+                  {item.names.length > 1 ? (
+                    <p>Identical copies counted once: {item.names.join(' · ')}</p>
+                  ) : null}
+                  {item.conflict ? (
+                    <p>Conflicting copies of this report ID. Excluded from totals.</p>
+                  ) : null}
+                </div>
                 <StatusBadge tone={item.report.summary.failed === 0 ? 'pass' : 'warning'}>
                   TLS aggregate
                 </StatusBadge>
@@ -258,11 +255,6 @@ function ReportsResults({ reports }: { readonly reports: readonly ParsedReport[]
           ),
         )}
       </div>
-      <p className="detail-note">
-        Report source IPs and domains can be sensitive operational data. ZoneSkein does not
-        upload or persist this bundle, but copied or downloaded evidence remains your
-        responsibility.
-      </p>
     </section>
   );
 }
@@ -352,22 +344,10 @@ export function MailLabPage() {
         });
         if (!lifetime.current.isCurrent(generation)) return;
         for (const payload of payloads) {
-          expandedOctets += payload.bytes.length;
+          expandedOctets += payload.octets;
           if (expandedOctets > MAIL_REPORT_ARCHIVE_LIMITS.expandedOctets)
             throw new Error('The report bundle exceeds the 10 MiB expanded-output limit.');
-          const text = decodeUtf8(payload.bytes);
-          if (payload.name.toLowerCase().endsWith('.json') || text.trimStart().startsWith('{'))
-            parsed.push({
-              kind: 'tls',
-              name: payload.name,
-              report: parseTlsAggregateJson(text),
-            });
-          else
-            parsed.push({
-              kind: 'dmarc',
-              name: payload.name,
-              report: parseDmarcAggregateXml(text),
-            });
+          parsed.push(payload);
           if (parsed.length > 20)
             throw new Error('The imported report bundle exceeds the 20-report limit.');
         }
@@ -411,6 +391,9 @@ export function MailLabPage() {
     setError('');
     setCertificateResult(null);
     try {
+      const { inspectCertificate, verifyTlsaAssociation } =
+        await import('../core/mail/certificate');
+      if (!lifetime.current.isCurrent(generation)) return;
       const value = await inspectCertificate(certificate);
       if (!lifetime.current.isCurrent(generation)) return;
       const result = {
@@ -454,10 +437,8 @@ export function MailLabPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="Mail lab" title="Follow policy into delivery evidence.">
-        Open aggregate reports, check MTA-STS and TLS-RPT, match certificates to TLSA, inspect
-        BIMI assets, and review ARC chain structure without uploading message or report
-        contents.
+      <ToolIntro title="Mail Lab">
+        Inspect mail reports, policies and certificates locally.
       </ToolIntro>
       <div className="mode-tabs" role="group" aria-label="Mail Lab mode">
         {(
@@ -651,11 +632,7 @@ export function MailLabPage() {
               maxLength={2 * 1024 * 1024}
               spellCheck={false}
             />
-            <small>
-              The inspector rejects active content and external references and checks a
-              conservative static Tiny P/S profile. It does not predict whether a mailbox
-              provider will display the logo.
-            </small>
+            <small>Checks SVG structure without displaying the logo.</small>
           </div>
           <div className="form-actions">
             <button className="primary-button" type="submit">
@@ -864,10 +841,7 @@ export function MailLabPage() {
           {bimiResult.svg === null ? null : (
             <article className="result-panel">
               <h3>SVG Tiny P/S static review</h3>
-              <p>
-                This bounded structural review is not full profile certification or proof of
-                logo ownership. The supplied SVG is never rendered.
-              </p>
+              <p>The SVG was checked without rendering it.</p>
               <dl className="metadata-grid">
                 <div>
                   <dt>Elements</dt>

@@ -75,14 +75,16 @@ function testDependencies(fetchMock: typeof fetch) {
 
 describe('wire DoH resolver', () => {
   it('refreshes a successful observation without bypassing resolution failure backoff', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => answerResponse());
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() => Promise.resolve(answerResponse()));
     const deps = testDependencies(fetchMock);
     const resolver = new WireDnsResolver(resolverById('google'), deps);
     const options = { dnssecOk: true, checkingDisabled: false };
     await resolver.query(question(), options);
     await resolver.query(question(), options);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    fetchMock.mockImplementation(async () => resolutionFailureResponse('SERVFAIL'));
+    fetchMock.mockImplementation(() => Promise.resolve(resolutionFailureResponse('SERVFAIL')));
     await resolver.query(question(), { ...options, refresh: true });
     await resolver.query(question(), { ...options, refresh: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);

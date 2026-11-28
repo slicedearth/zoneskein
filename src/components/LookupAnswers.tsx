@@ -36,7 +36,9 @@ function summarise(results: readonly LookupObservation[]) {
     }
     const reply = result.outcome === 'response' ? observedAnswer(result.response) : null;
     const label =
-      result.outcome === 'error' ? queryFailureLabels[result.error.code] : reply!.label;
+      result.outcome === 'error'
+        ? queryFailureLabels[result.error.code]
+        : (reply?.label ?? 'No response');
     const records = reply ? [...reply.aliases, ...reply.records] : [];
     const key = JSON.stringify([
       reply?.kind ?? 'error',
@@ -68,7 +70,7 @@ function summarise(results: readonly LookupObservation[]) {
 function ttlLabel(ttls: readonly number[]) {
   const low = Math.min(...ttls),
     high = Math.max(...ttls);
-  return low === high ? `${low} s` : `${low}–${high} s`;
+  return low === high ? `${String(low)} s` : `${String(low)}–${String(high)} s`;
 }
 
 export function LookupAnswers({
@@ -121,7 +123,7 @@ export function LookupAnswers({
                   r &&
                   r.owner.replace(/\.$/u, '').toLowerCase() !== results[0]?.question.name.ascii;
                 return (
-                  <tr key={gi + '-' + ri}>
+                  <tr key={String(gi) + '-' + String(ri)}>
                     <th scope="row">{r?.type ?? type}</th>
                     <td>
                       {r ? (
