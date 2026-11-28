@@ -53,12 +53,16 @@ function equal(left: Uint8Array, right: Uint8Array): boolean {
 
 export const ROOT_TRUST_ANCHOR_SOURCE = {
   retrievedAt: anchorData.retrievedAt,
+  verifiedAt: anchorData.verification.verifiedAt,
+  keysetSha256: anchorData.verification.keysetSha256,
   source: anchorData.source,
   sourceUpdated: anchorData.sourceUpdated,
 } as const;
 
 export function assessRootTrustAnchorMaintenance(now = Date.now()): RootTrustAnchorMaintenance {
-  const checkedAt = Date.parse(`${ROOT_TRUST_ANCHOR_SOURCE.retrievedAt}T23:59:59.999Z`);
+  const bundledAt = Date.parse(`${ROOT_TRUST_ANCHOR_SOURCE.retrievedAt}T23:59:59.999Z`);
+  const verifiedAt = Date.parse(ROOT_TRUST_ANCHOR_SOURCE.verifiedAt);
+  const checkedAt = verifiedAt <= now ? Math.max(bundledAt, verifiedAt) : bundledAt;
   const certificateExpiresAt = Date.parse(ROOT_ANCHOR_CERTIFICATE_EXPIRES_AT);
   if (!Number.isFinite(checkedAt) || !Number.isFinite(certificateExpiresAt))
     throw new Error('The bundled root trust-anchor maintenance dates are malformed.');

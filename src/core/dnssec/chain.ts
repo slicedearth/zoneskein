@@ -88,6 +88,7 @@ export interface DnssecChainReport {
   readonly trustAnchorSource: typeof ROOT_TRUST_ANCHOR_SOURCE;
   readonly validatedAt: string;
   readonly validatorVersion: 4;
+  readonly requestedType?: DnssecApplicationType;
 }
 
 export type DnssecChainQuery = (
@@ -315,6 +316,7 @@ export async function validateDnssecChain(
     trustAnchorSource: ROOT_TRUST_ANCHOR_SOURCE,
     validatedAt: new Date(validationTime).toISOString(),
     validatorVersion: 4,
+    ...(options.rrsetType ? { requestedType: options.rrsetType } : {}),
   });
   const finish = (state: DnssecChainState, explanation: string): DnssecChainReport =>
     finishAt(state, explanation, currentTime());

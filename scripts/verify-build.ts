@@ -1,3 +1,4 @@
+import { anchorSetSha256, type AnchorEntry } from './root-anchor-receipt.ts';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open, readdir, readFile, stat } from 'node:fs/promises';
@@ -20,6 +21,14 @@ import {
 } from '../src/seo.ts';
 
 const root = resolve(import.meta.dirname, '..');
+const anchorBundle = JSON.parse(
+  await readFile(join(root, 'src/core/dnssec/root-anchors.json'), 'utf8'),
+) as { anchors: AnchorEntry[]; verification: { keysetSha256: string; verifiedAt: string } };
+if (
+  anchorSetSha256(anchorBundle.anchors) !== anchorBundle.verification.keysetSha256 ||
+  !Number.isFinite(Date.parse(anchorBundle.verification.verifiedAt))
+)
+  throw new Error('The dated root-anchor verification does not match the bundled keys.');
 const output = join(root, 'dist');
 const functionsDirectory = join(root, 'netlify', 'functions');
 const MAX_FILES = 160;

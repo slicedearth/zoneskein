@@ -19,5 +19,9 @@
       "digestType": 2,
       "digest": "683D2D0ACB8C9B712A1948B27F741219298D0A450D612C483AF444A4C0FB2B16"
     }
-  ]
+  ],
+  "verification": {
+    "verifiedAt": "2026-11-28T14:43:16.862Z",
+    "keysetSha256": "ddeabccacb6ba961edf7e2de2b7092581c60fd8cce86cb1d5fe76d82192db9ba"
+  }
 }

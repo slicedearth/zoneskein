@@ -66,3 +66,5 @@ These browser-side controls limit normal use but are not tamper-resistant. A mod
 - **Incomplete** means required evidence was absent, did not remain valid at one common instant, exceeded a work bound, was not safely modelled, or could not be retrieved.
 
 The resolver remains the transport and can omit, delay, replay within cache and signature lifetimes, or block data. It cannot make an unrelated or unsigned RRset locally valid. A secure delegation path does not establish service safety, global consistency, correct application records, or successful certificate or email operation.
+
+The bundle records its retrieval date separately from the latest successful comparison with the signed IANA data. `npm run check:dnssec-anchors -- --record` refreshes the dated verification receipt after the CMS, signer and complete key-set checks pass. The build rejects a receipt for different keys; an ordinary build does not advance the date.
