@@ -24,21 +24,16 @@ describe('application shell', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Untangle DNS.' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Open lookup' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Explore the DNS map' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Trace a DNS name' })).toHaveAttribute(
       'href',
-      '/map/',
+      '/lookup/',
+    );
+    expect(screen.getByRole('link', { name: 'Tour the workbench' })).toHaveAttribute(
+      'href',
+      '/about/',
     );
     expect(document.querySelector('.brand img')).toHaveAttribute('src', '/logo.svg');
-    expect(document.querySelector('.wordmark-zone')).toHaveAttribute(
-      'href',
-      '/wordmark.svg#zone',
-    );
-    expect(document.querySelector('.wordmark-skein')).toHaveAttribute(
-      'href',
-      '/wordmark.svg#skein',
-    );
-    expect(screen.getByRole('link', { name: /^DNSSEC Verify a signature/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Trace DNSSEC trust/ })).toHaveAttribute(
       'href',
       '/dnssec/',
     );
@@ -46,24 +41,11 @@ describe('application shell', () => {
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms/');
   });
 
-  it('keeps an invalid home name on the form and clears the error when edited', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    const input = screen.getByLabelText('DNS name');
-    await user.type(input, 'not a name');
-    await user.click(screen.getByRole('button', { name: 'Open lookup' }));
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('alert')).toBeVisible();
-    expect(window.location.pathname).toBe('/');
-    await user.clear(input);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
   it('offers a keyboard-operable theme control', async () => {
     const user = userEvent.setup();
     const themeColour = document.createElement('meta');
     themeColour.name = 'theme-color';
-    themeColour.content = '#152920';
+    themeColour.content = '#17102f';
     document.head.append(themeColour);
     render(<App />);
 
@@ -81,7 +63,7 @@ describe('application shell', () => {
     ).toHaveTextContent('Theme: Light');
     expect(control).toHaveAccessibleDescription('Switch to dark theme');
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-    expect(themeColour).toHaveAttribute('content', '#faf7ee');
+    expect(themeColour).toHaveAttribute('content', '#fff3dc');
     themeColour.remove();
   });
 
@@ -95,6 +77,8 @@ describe('application shell', () => {
 
     expect(inspectSummary.tagName).toBe('SUMMARY');
     expect(prepareSummary.tagName).toBe('SUMMARY');
+    expect(inspectSummary.closest('details')).toHaveAttribute('name', 'primary-navigation');
+    expect(prepareSummary.closest('details')).toHaveAttribute('name', 'primary-navigation');
     expect(inspectSummary.closest('details')).not.toHaveAttribute('open');
     expect(prepareSummary.closest('details')).not.toHaveAttribute('open');
 
@@ -137,7 +121,7 @@ describe('application shell', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    await waitFor(() => expect(inspectSummary.closest('details')).not.toHaveAttribute('open'));
+    await waitFor(() => expect(prepareSummary.closest('details')).not.toHaveAttribute('open'));
     expect(within(navigation).getByRole('link', { name: 'DMARC' })).toHaveAttribute(
       'aria-current',
       'page',

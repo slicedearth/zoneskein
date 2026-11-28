@@ -574,23 +574,22 @@ test('compares pasted parent and child observations without contacting a nameser
   expect(remote).toEqual([]);
 });
 
-test('opens a name from the home page without querying or putting it in the URL', async ({
-  page,
-}) => {
+test('the home page opens Lookup without contacting a resolver', async ({ page }) => {
   const dns: string[] = [];
-  page.on('request', (r) => {
-    if (r.url().includes('dns-query') || r.url().includes('/api/doh/')) dns.push(r.url());
+  await page.route(/\/(?:dns-query|api\/doh\/quad9)(?:\?|$)/u, async (route) => {
+    dns.push(route.request().url());
+    await route.abort();
   });
   await page.goto('/');
+  await expect(page.getByRole('link', { name: 'ZoneSkein home' })).toBeVisible();
   await expect(page.locator('.brand img')).toHaveAttribute('src', '/logo.svg');
-  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute(
+  await expect(page.locator('link[rel="icon"][type="image/x-icon"]')).toHaveAttribute(
     'href',
-    '/logo.svg',
+    '/favicon.ico',
   );
-  await page.getByLabel('DNS name', { exact: true }).fill('sample.example');
-  await page.getByRole('button', { name: 'Open lookup' }).click();
+  await page.getByRole('link', { name: 'Trace a DNS name' }).click();
   await expect(page).toHaveURL(/\/lookup\/$/u);
-  await expect(page.getByLabel('DNS name', { exact: true })).toHaveValue('sample.example');
+  await expect(page.getByLabel('DNS name', { exact: true })).toHaveValue('');
   expect(dns).toEqual([]);
 });
 

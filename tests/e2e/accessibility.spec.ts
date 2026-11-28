@@ -307,7 +307,7 @@ for (const route of STATIC_ROUTES) {
   });
 }
 
-test('compact navigation keeps touch targets and open menus inside the viewport', async ({
+test('handset navigation keeps touch targets and open menus inside the viewport', async ({
   page,
 }) => {
   await page.goto('/');
@@ -318,8 +318,8 @@ test('compact navigation keeps touch targets and open menus inside the viewport'
       .locator(':scope > a, :scope > details > summary')
       .evaluateAll((elements) =>
         elements.map((element) => {
-          const { top, left, right, height } = element.getBoundingClientRect();
-          return { top: Math.round(top), left, right, height };
+          const { left, right, height } = element.getBoundingClientRect();
+          return { left, right, height };
         }),
       );
     expect(targets.length).toBeGreaterThan(0);
@@ -328,10 +328,17 @@ test('compact navigation keeps touch targets and open menus inside the viewport'
       expect(target.left).toBeGreaterThanOrEqual(0);
       expect(target.right).toBeLessThanOrEqual(width);
     }
-    if (width >= 350) expect(new Set(targets.map((target) => target.top)).size).toBe(1);
+    await nav.getByText('Inspect', { exact: true }).click();
+    await expect(nav.locator('details[open] > summary')).toHaveText('Inspect');
+    await nav.getByText('Prepare', { exact: true }).click();
+    await expect(nav.locator('details[open] > summary')).toHaveText('Prepare');
+    await page.keyboard.press('Escape');
+    await expect(nav.locator('details[open]')).toHaveCount(0);
+
     for (const label of ['Inspect', 'Prepare']) {
       const toggle = nav.getByText(label, { exact: true });
       await toggle.click();
+      await expect(nav.locator('details[open]')).toHaveCount(1);
       const menu = nav.locator('details[open] .nav-group-links');
       await expect(menu).toBeVisible();
       const rect = await menu.evaluate((element) => {
@@ -341,6 +348,7 @@ test('compact navigation keeps touch targets and open menus inside the viewport'
       expect(rect.left).toBeGreaterThanOrEqual(0);
       expect(rect.right).toBeLessThanOrEqual(width);
       await page.keyboard.press('Escape');
+      await expect(nav.locator('details[open]')).toHaveCount(0);
       await expect(toggle).toBeFocused();
     }
   }

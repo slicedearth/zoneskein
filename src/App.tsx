@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { HomeLookup } from './components/HomeLookup';
 import type { MailAuthenticationEvidence } from './core/mail/evidence';
 import type { ActiveChangeWorkspace, ChangeWorkspace } from './core/project';
 import type { ChangeLabInput } from './routes/DiffPage';
@@ -118,23 +117,23 @@ function normalisePath(path: string): string {
 const tools = [
   {
     path: 'dnssec/',
-    label: 'DNSSEC',
-    description: 'Verify a signature from the root down.',
+    label: 'Trace DNSSEC trust',
+    description: 'Follow the chain from root trust to the answer.',
   },
   {
     path: 'spf/',
-    label: 'SPF',
-    description: 'Find out which senders a policy permits.',
+    label: 'Unwind SPF',
+    description: 'Map includes, redirects, and sender paths before receivers do.',
   },
   {
     path: 'zone-lint/',
-    label: 'Zone Lint',
-    description: 'Find the line that needs fixing.',
+    label: 'Tidy a zone snippet',
+    description: 'Catch loose records before they reach production.',
   },
   {
     path: 'diff/',
-    label: 'Change Lab',
-    description: 'Compare records before and after a change.',
+    label: 'Rehearse a DNS change',
+    description: 'See what moves, what might snag, and how to roll back.',
   },
 ] as const;
 
@@ -153,12 +152,17 @@ function subscribeTheme(onChange: () => void): () => void {
   return () => scheme.removeEventListener('change', onChange);
 }
 
+function closeNavigation(navigation: HTMLElement | null): void {
+  navigation?.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((group) => {
+    group.open = false;
+  });
+}
+
 export function App() {
   const preferredTheme = useSyncExternalStore(subscribeTheme, systemTheme);
   const [chosenTheme, setChosenTheme] = useState<Theme | null>(null);
   const theme = chosenTheme ?? preferredTheme;
   const [route, setRoute] = useState(() => applicationPath());
-  const [openNavGroups, setOpenNavGroups] = useState({ inspect: false, prepare: false });
   const [activeWorkspace, setActiveWorkspace] = useState<ActiveChangeWorkspace | null>(null);
   const [changeLabInput, setChangeLabInput] = useState<ChangeLabInput | undefined>();
   const [mailAuthenticationEvidence, setMailAuthenticationEvidence] =
@@ -170,7 +174,7 @@ export function App() {
     document.documentElement.dataset['theme'] = theme;
     document
       .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#152920' : '#faf7ee');
+      ?.setAttribute('content', theme === 'dark' ? '#17102f' : '#fff3dc');
   }, [theme]);
 
   useEffect(() => {
@@ -181,7 +185,7 @@ export function App() {
     const updateRoute = () => {
       const nextRoute = applicationPath();
       setRoute(nextRoute);
-      setOpenNavGroups({ inspect: false, prepare: false });
+      closeNavigation(navigationRef.current);
       queueMicrotask(() => document.querySelector<HTMLElement>('#main-content')?.focus());
     };
     window.addEventListener('popstate', updateRoute);
@@ -195,7 +199,7 @@ export function App() {
         event.target instanceof Node &&
         !navigationRef.current.contains(event.target)
       )
-        setOpenNavGroups({ inspect: false, prepare: false });
+        closeNavigation(navigationRef.current);
     };
     document.addEventListener('pointerdown', closeOutside);
     return () => document.removeEventListener('pointerdown', closeOutside);
@@ -205,7 +209,7 @@ export function App() {
     window.history.pushState(null, '', href(path));
     const nextRoute = normalisePath(path);
     setRoute(nextRoute);
-    setOpenNavGroups({ inspect: false, prepare: false });
+    closeNavigation(navigationRef.current);
     queueMicrotask(() => document.querySelector<HTMLElement>('#main-content')?.focus());
   }
 
@@ -268,18 +272,11 @@ export function App() {
           aria-current={route === '' ? 'page' : undefined}
           aria-label="ZoneSkein home"
         >
-          <img src={href('logo.svg')} alt="" width="40" height="40" />
-          <svg
-            className="brand-wordmark"
-            viewBox="0 0 150 31"
-            width="120"
-            height="25"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <use className="wordmark-zone" href={href('wordmark.svg#zone')} />
-            <use className="wordmark-skein" href={href('wordmark.svg#skein')} />
-          </svg>
+          <img src={href('logo.svg')} alt="" width="54" height="44" />
+          <span className="brand-wordmark">
+            <span>Zone</span>
+            <span>Skein</span>
+          </span>
         </a>
         <nav
           className="primary-nav"
@@ -292,22 +289,11 @@ export function App() {
             );
             if (summary === null) return;
             event.preventDefault();
-            setOpenNavGroups({ inspect: false, prepare: false });
-            queueMicrotask(() => summary.focus());
+            closeNavigation(event.currentTarget);
+            summary.focus();
           }}
         >
-          <details
-            className="nav-group"
-            onToggle={(event) => {
-              const open = event.currentTarget.open;
-              setOpenNavGroups((current) => ({
-                ...current,
-                inspect: open,
-                prepare: open ? false : current.prepare,
-              }));
-            }}
-            open={openNavGroups.inspect}
-          >
+          <details className="nav-group" name="primary-navigation">
             <summary>Inspect</summary>
             <div className="nav-group-links">
               {inspectLinks.map((link) => (
@@ -321,18 +307,7 @@ export function App() {
               ))}
             </div>
           </details>
-          <details
-            className="nav-group"
-            onToggle={(event) => {
-              const open = event.currentTarget.open;
-              setOpenNavGroups((current) => ({
-                ...current,
-                inspect: open ? false : current.inspect,
-                prepare: open,
-              }));
-            }}
-            open={openNavGroups.prepare}
-          >
+          <details className="nav-group" name="primary-navigation">
             <summary>Prepare</summary>
             <div className="nav-group-links">
               {prepareLinks.map((link) => (
@@ -449,69 +424,69 @@ export function App() {
           ) : route === '' ? (
             <section className="hero" aria-labelledby="home-title">
               <div className="hero-copy">
-                <h1 id="home-title">
-                  Untangle <span>DNS.</span>
-                </h1>
+                <p className="eyebrow">DNS, without the knots</p>
+                <h1 id="home-title">Untangle DNS.</h1>
                 <p className="lede">
-                  Look up a record, check a signature or compare a change before you publish.
+                  Start with a name, then follow every strand through live answers, policy
+                  dependencies, and change plans. Leave with evidence you can inspect, explain,
+                  and carry forward.
                 </p>
-                <HomeLookup open={() => openRoute('lookup/')} />
-                <a className="map-link" href={href('map/')}>
-                  Explore the DNS map <span aria-hidden="true">→</span>
-                </a>
-              </div>
-              <figure className="answer-specimen">
-                <figcaption>
-                  <span>Example records</span>
-                  <code>example.org.</code>
-                </figcaption>
-                <div className="specimen-body">
-                  <svg
-                    viewBox="0 0 62 102"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <g fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <path d="M7 0v58M7 0c0 12 8 18 23 18h26" />
-                      <path className="branch-mx" d="M7 24c0 15 7 28 23 28h26" />
-                      <path className="branch-txt" d="M7 58c0 15 7 28 23 28h26" />
-                    </g>
-                    <g fill="currentColor">
-                      <circle cx="56" cy="18" r="2.7" />
-                      <circle className="branch-mx" cx="56" cy="52" r="2.7" />
-                      <circle className="branch-txt" cx="56" cy="86" r="2.7" />
-                    </g>
-                  </svg>
-                  <dl>
-                    {[
-                      ['A', '192.0.2.42'],
-                      ['MX', '10 mail.example.org.'],
-                      ['TXT', 'v=spf1 -all'],
-                    ].map(([type, answer]) => (
-                      <div key={type}>
-                        <dt>{type}</dt>
-                        <dd>
-                          <code>{answer}</code>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
+                <div className="hero-actions" aria-label="Get started">
+                  <a className="primary-button" href={href('lookup/')}>
+                    Trace a DNS name
+                  </a>
+                  <a className="quiet-link" href={href('about/')}>
+                    Tour the workbench
+                  </a>
                 </div>
-              </figure>
-              <section className="tool-index" aria-labelledby="tool-index-title">
-                <h2 id="tool-index-title">On the workbench</h2>
-                <ul>
-                  {tools.map((tool) => (
-                    <li key={tool.path}>
-                      <a href={href(tool.path)}>
-                        <strong>{tool.label}</strong> <span>{tool.description}</span>
-                        <i aria-hidden="true">→</i>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              </div>
+              <div className="skein-board" aria-hidden="true">
+                <span className="board-label">Messy in.</span>
+                <div className="strand-field">
+                  <span className="strand strand-coral" />
+                  <span className="strand strand-mango" />
+                  <span className="strand strand-mint" />
+                  <span className="strand strand-sky" />
+                </div>
+                <div className="record-stack">
+                  <span>
+                    <b>A</b>
+                    <code>192.0.2.42</code>
+                  </span>
+                  <span>
+                    <b>MX</b>
+                    <code>mail.example</code>
+                  </span>
+                  <span>
+                    <b>TXT</b>
+                    <code>v=spf1…</code>
+                  </span>
+                </div>
+                <span className="board-label board-label-end">Evidence out.</span>
+              </div>
+              <div className="tool-links" aria-label="Primary tools">
+                {tools.map((tool, index) => (
+                  <a href={href(tool.path)} key={tool.path}>
+                    <span className="tool-number">Strand 0{index + 1}</span>
+                    <strong>{tool.label}</strong>
+                    <span className="tool-description">{tool.description}</span>
+                    <span className="tool-arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+              <div className="secondary-tools" aria-label="Additional tools">
+                <span>Pick up another thread</span>
+                <a href={href('lookup/')}>Record explorer</a>
+                <a href={href('map/')}>Skein Map</a>
+                <a href={href('studio/')}>Record Studio</a>
+                <a href={href('workspace/')}>Change Workspace</a>
+                <a href={href('dmarc/')}>DMARC</a>
+                <a href={href('dkim/')}>DKIM</a>
+                <a href={href('caa/')}>CAA</a>
+                <a href={href('snapshots/')}>Local snapshots</a>
+              </div>
             </section>
           ) : (
             <section className="page-intro" aria-labelledby="route-title">

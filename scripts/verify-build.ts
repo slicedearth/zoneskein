@@ -50,11 +50,9 @@ const REQUIRED_ROOT_FILES = new Set([
   '_headers',
   '_redirects',
   'apple-touch-icon.png',
-  'confetti.svg',
   'favicon.ico',
   'index.html',
   'logo.svg',
-  'wordmark.svg',
   'robots.txt',
   'sitemap.xml',
   'social-card.jpg',
@@ -338,8 +336,6 @@ await Promise.all([
   requireExactCopy('public/apple-touch-icon.png', 'apple-touch-icon.png'),
   requireExactCopy('public/favicon.ico', 'favicon.ico'),
   requireExactCopy('public/logo.svg', 'logo.svg'),
-  requireExactCopy('public/wordmark.svg', 'wordmark.svg'),
-  requireExactCopy('public/confetti.svg', 'confetti.svg'),
   requireExactCopy('public/robots.txt', 'robots.txt'),
   requireExactCopy('public/sitemap.xml', 'sitemap.xml'),
   requireExactCopy('public/social-card.jpg', 'social-card.jpg'),
@@ -377,12 +373,6 @@ if (
 ) {
   fail('the document does not declare the stable favicon.ico asset.');
 }
-if (
-  !/<link\b(?=[^>]*\brel="icon")(?=[^>]*\bhref="\/logo\.svg")(?=[^>]*\bsizes="any")(?=[^>]*\btype="image\/svg\+xml")[^>]*>/u.test(
-    html,
-  )
-)
-  fail('The SVG favicon must point to the canonical header mark.');
 if (
   !/<link\b(?=[^>]*\brel="apple-touch-icon")(?=[^>]*\bhref="\/apple-touch-icon\.png")(?=[^>]*\bsizes="180x180")[^>]*>/u.test(
     html,

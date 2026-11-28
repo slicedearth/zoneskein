@@ -276,13 +276,13 @@ export function renderSeoHead(route: SeoRoute): string {
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
     '<meta property="og:image:type" content="image/jpeg" />',
-    '<meta property="og:image:alt" content="ZoneSkein Z/S monogram and wordmark beside a branching DNS record diagram and the words Untangle DNS" />',
+    '<meta property="og:image:alt" content="ZoneSkein interwoven Z and S mark beside the words Untangle DNS" />',
     '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:title" content="${title}" />`,
     `<meta name="twitter:description" content="${description}" />`,
     `<meta name="twitter:image" content="${SOCIAL_IMAGE_URL}" />`,
     structuredData,
-    '<meta data-zoneskein-seo="end" name="twitter:image:alt" content="ZoneSkein Z/S monogram and wordmark beside a branching DNS record diagram and the words Untangle DNS" />',
+    '<meta data-zoneskein-seo="end" name="twitter:image:alt" content="ZoneSkein interwoven Z and S mark beside the words Untangle DNS" />',
   ]
     .filter((line) => line !== '')
     .join('\n    ');
