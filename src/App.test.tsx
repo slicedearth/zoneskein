@@ -33,10 +33,20 @@ describe('application shell', () => {
       '/about/',
     );
     expect(document.querySelector('.brand img')).toHaveAttribute('src', '/logo.svg');
-    expect(screen.getByRole('link', { name: /Trace DNSSEC trust/ })).toHaveAttribute(
+    expect(screen.getByRole('figure', { name: 'Example records example.org.' })).toBeVisible();
+    const inspect = screen.getByRole('region', { name: 'Inspect live DNS' });
+    const prepare = screen.getByRole('region', { name: 'Prepare a change' });
+    expect(within(inspect).getByRole('link', { name: /Trace DNSSEC trust/ })).toHaveAttribute(
       'href',
       '/dnssec/',
     );
+    expect(within(inspect).getByRole('link', { name: 'Protocol Lab' })).toHaveAttribute(
+      'href',
+      '/protocol/',
+    );
+    expect(
+      within(prepare).getByRole('link', { name: /Rehearse a DNS change/ }),
+    ).toHaveAttribute('href', '/diff/');
     expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute('href', '/source/');
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms/');
   });

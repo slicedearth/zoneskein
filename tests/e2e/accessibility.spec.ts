@@ -307,51 +307,76 @@ for (const route of STATIC_ROUTES) {
   });
 }
 
-test('handset navigation keeps touch targets and open menus inside the viewport', async ({
+test('the handset menu keeps the header short and supports keyboard dismissal', async ({
   page,
 }) => {
   await page.goto('/');
-  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-  for (const width of [320, 349, 350, 390, 520]) {
+  const header = page.getByRole('banner');
+  const button = header.getByRole('button', { name: 'Menu' });
+  const nav = page.locator('#primary-navigation');
+  const inspect = nav.getByText('Inspect', { exact: true });
+  const prepare = nav.getByText('Prepare', { exact: true });
+
+  for (const width of [305, 320, 358, 359, 390, 520, 600, 720]) {
     await page.setViewportSize({ width, height: 844 });
-    const targets = await nav
-      .locator(':scope > a, :scope > details > summary')
-      .evaluateAll((elements) =>
-        elements.map((element) => {
-          const { left, right, height } = element.getBoundingClientRect();
-          return { left, right, height };
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(nav).toBeHidden();
+    const headerTargets = await header
+      .locator('.brand, .menu-toggle, .theme-toggle')
+      .evaluateAll((controls) =>
+        controls.map((control) => {
+          const { top, height, left, right } = control.getBoundingClientRect();
+          return { centre: top + height / 2, left, right };
         }),
       );
-    expect(targets.length).toBeGreaterThan(0);
-    for (const target of targets) {
-      expect(target.height).toBeGreaterThanOrEqual(44);
-      expect(target.left).toBeGreaterThanOrEqual(0);
-      expect(target.right).toBeLessThanOrEqual(width);
-    }
-    await nav.getByText('Inspect', { exact: true }).click();
-    await expect(nav.locator('details[open] > summary')).toHaveText('Inspect');
-    await nav.getByText('Prepare', { exact: true }).click();
-    await expect(nav.locator('details[open] > summary')).toHaveText('Prepare');
-    await page.keyboard.press('Escape');
-    await expect(nav.locator('details[open]')).toHaveCount(0);
+    expect(
+      Math.max(...headerTargets.map(({ centre }) => centre)) -
+        Math.min(...headerTargets.map(({ centre }) => centre)),
+    ).toBeLessThan(2);
+    expect(headerTargets.every(({ left, right }) => left >= 0 && right <= width)).toBe(true);
 
-    for (const label of ['Inspect', 'Prepare']) {
-      const toggle = nav.getByText(label, { exact: true });
-      await toggle.click();
-      await expect(nav.locator('details[open]')).toHaveCount(1);
-      const menu = nav.locator('details[open] .nav-group-links');
-      await expect(menu).toBeVisible();
-      const rect = await menu.evaluate((element) => {
-        const { left, right } = element.getBoundingClientRect();
-        return { left, right };
-      });
-      expect(rect.left).toBeGreaterThanOrEqual(0);
-      expect(rect.right).toBeLessThanOrEqual(width);
-      await page.keyboard.press('Escape');
-      await expect(nav.locator('details[open]')).toHaveCount(0);
-      await expect(toggle).toBeFocused();
-    }
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(nav).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(inspect).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(nav.locator('details[open] > summary')).toHaveText('Inspect');
+    await prepare.click();
+    await expect(nav.locator('details[open] > summary')).toHaveText('Prepare');
+    const bounds = await nav.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return { left, right };
+    });
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(prepare).toBeFocused();
+    await expect(nav.locator('details[open]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    await expect(nav).toBeHidden();
   }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await button.click();
+    await inspect.click();
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(result.violations, summariseViolations(result.violations)).toEqual([]);
+    await page.getByRole('button', { name: /Theme: (?:Light|Dark)/u }).focus();
+    await expect(nav).toBeHidden();
+  }
+  await page.setViewportSize({ width: 721, height: 844 });
+  await expect(nav).toBeVisible();
+  await expect(button).toBeHidden();
 });
 
 test('every static route reflows without document-level horizontal scrolling', async ({
@@ -423,11 +448,13 @@ test('a populated lookup remains accessible and bounded across target widths', a
       `record table overflowed at ${String(width)} CSS pixels`,
     ).toBeLessThanOrEqual(tableDimensions.clientWidth + 1);
     const navigationTargetHeights = await page
-      .locator('.primary-nav > a, .primary-nav > .nav-group > summary')
+      .locator('.menu-toggle, .primary-nav > a, .primary-nav > .nav-group > summary')
       .evaluateAll((elements) =>
-        elements.map((element) => element.getBoundingClientRect().height),
+        elements
+          .map((element) => element.getBoundingClientRect().height)
+          .filter((height) => height > 0),
       );
-    expect(navigationTargetHeights).toHaveLength(4);
+    expect(navigationTargetHeights.length).toBeGreaterThan(0);
     expect(
       navigationTargetHeights.every((height) => height >= 43.5),
       `primary navigation targets were too short at ${String(width)} CSS pixels`,

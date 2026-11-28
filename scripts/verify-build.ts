@@ -50,11 +50,13 @@ const REQUIRED_ROOT_FILES = new Set([
   '_headers',
   '_redirects',
   'apple-touch-icon.png',
+  'confetti.svg',
   'favicon.ico',
   'index.html',
   'logo.svg',
   'robots.txt',
   'sitemap.xml',
+  'skein.svg',
   'social-card.jpg',
 ]);
 const ROUTE_HTML_FILES = new Set(
@@ -334,10 +336,12 @@ await Promise.all([
   requireExactCopy('public/_headers', '_headers'),
   requireExactCopy('public/_redirects', '_redirects'),
   requireExactCopy('public/apple-touch-icon.png', 'apple-touch-icon.png'),
+  requireExactCopy('public/confetti.svg', 'confetti.svg'),
   requireExactCopy('public/favicon.ico', 'favicon.ico'),
   requireExactCopy('public/logo.svg', 'logo.svg'),
   requireExactCopy('public/robots.txt', 'robots.txt'),
   requireExactCopy('public/sitemap.xml', 'sitemap.xml'),
+  requireExactCopy('public/skein.svg', 'skein.svg'),
   requireExactCopy('public/social-card.jpg', 'social-card.jpg'),
 ]);
 

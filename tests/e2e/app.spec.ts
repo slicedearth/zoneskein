@@ -606,3 +606,16 @@ test('follows the system palette until a visitor chooses a theme', async ({ page
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(screen).toHaveAttribute('data-theme', 'light');
 });
+
+test('a handset can open a tool from the compact menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await menu.click();
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  await nav.getByText('Inspect', { exact: true }).click();
+  await nav.getByRole('link', { name: 'DNSSEC', exact: true }).click();
+  await expect(page).toHaveURL(/\/dnssec\/$/u);
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav).toBeHidden();
+});
