@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 
 import { CopyButton } from '../components/CopyButton';
 import { StatusBadge } from '../components/StatusBadge';
+import { replyLabel } from '../core/dns/response-view';
 import { ToolIntro } from '../components/ToolIntro';
 import {
   MAX_DKIM_MESSAGE_BYTES,
@@ -518,14 +519,7 @@ export function DkimPage({ onUseForDmarc }: DkimPageProps = {}) {
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="DKIM key inspector"
-        title="Put selectors and signatures under the lens."
-      >
-        Inspect a published selector or verify every bounded DKIM signature in a pasted message
-        or byte-preserving .eml file. Canonicalisation and signature checks run locally through
-        Web Crypto; only selector DNS questions leave the browser.
-      </ToolIntro>
+      <ToolIntro title="DKIM">Inspect a signing key or verify a signed message.</ToolIntro>
       <div className="mode-switch" aria-label="DKIM mode">
         <button aria-pressed={mode === 'key'} type="button" onClick={() => selectMode('key')}>
           Key inspector
@@ -540,9 +534,8 @@ export function DkimPage({ onUseForDmarc }: DkimPageProps = {}) {
       </div>
       {mode === 'message' ? (
         <p className="detail-note" id="dkim-message-privacy-note">
-          Use a real message only when you are authorised to process its contents. Raw message
-          bytes stay in this tab, but derived selector and signing-domain DNS questions are sent
-          to the selected resolver.
+          Your message stays in this tab. Only signing domains and selectors are sent to the
+          resolver.
         </p>
       ) : null}
       <form
@@ -730,8 +723,13 @@ export function DkimPage({ onUseForDmarc }: DkimPageProps = {}) {
               <dd>{RESOLVERS[report.resolverId].label}</dd>
             </div>
             <div>
-              <dt>Response</dt>
-              <dd>{report.responseCode}</dd>
+              <dt>DNS details</dt>
+              <dd>
+                <details>
+                  <summary>Response code</summary>
+                  {report.responseCode}
+                </details>
+              </dd>
             </div>
             <div>
               <dt>TTL</dt>
@@ -740,7 +738,9 @@ export function DkimPage({ onUseForDmarc }: DkimPageProps = {}) {
           </dl>
           {report.key === undefined || report.inspection === undefined ? (
             <article className="conclusion-panel">
-              <StatusBadge tone="unknown">{report.responseCode}</StatusBadge>
+              {report.responseCode !== 'NOERROR' && (
+                <StatusBadge tone="unknown">{replyLabel(report.responseCode)}</StatusBadge>
+              )}
               <p>No single DKIM TXT key was returned for this exact selector name.</p>
             </article>
           ) : (

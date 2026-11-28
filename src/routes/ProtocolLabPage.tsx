@@ -4,7 +4,8 @@ import { CopyButton } from '../components/CopyButton';
 import { RecordTable } from '../components/RecordTable';
 import { StatusBadge } from '../components/StatusBadge';
 import { ToolIntro } from '../components/ToolIntro';
-import { IANA_DNS_PARAMETER_SNAPSHOT, knownIanaRecordType } from '../core/dns/iana-snapshot';
+import { knownIanaRecordType } from '../core/dns/iana-snapshot';
+import { observedAnswer } from '../core/dns/response-view';
 import { validateDnsName } from '../core/dns/names';
 import { useDomainThread } from '../core/domain-thread';
 import { parseGenericRecordType } from '../core/dns/record-types';
@@ -42,16 +43,6 @@ function selectedType(
 
 function rawHex(response: DnsResponse): string {
   return [...response.message.raw].map((byte) => byte.toString(16).padStart(2, '0')).join(' ');
-}
-
-function responseTone(response: DnsResponse): 'pass' | 'warning' | 'error' {
-  if (response.message.responseCode === 'NOERROR') return 'pass';
-  if (
-    response.message.responseCode === 'SERVFAIL' ||
-    response.message.responseCode === 'REFUSED'
-  )
-    return 'error';
-  return 'warning';
 }
 
 export function ProtocolLabPage() {
@@ -169,11 +160,7 @@ export function ProtocolLabPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="Protocol lab" title="Keep pace with DNS as it evolves.">
-        Inspect newly assigned or unknown data record types without waiting for a bespoke
-        screen, decode ECH configuration lists, and ask resolvers for RFC 9606 self-published
-        information.
-      </ToolIntro>
+      <ToolIntro title="Protocol Lab" />
       <div className="mode-tabs" role="group" aria-label="Protocol Lab mode">
         <button
           type="button"
@@ -274,10 +261,6 @@ export function ProtocolLabPage() {
                 placeholder="DSYNC or 66"
                 spellCheck={false}
               />
-              <small>
-                Safe data types are sent directly to the selected DoH resolver. Pseudo,
-                transfer, authentication, ANY and reserved query types are refused.
-              </small>
             </div>
           ) : null}
           <div className="field-group">
@@ -296,17 +279,9 @@ export function ProtocolLabPage() {
           </div>
           {mode === 'resinfo' ? (
             <p className="detail-note field-wide">
-              ZoneSkein sets RD=0 and discards a response with AA=0, as RFC 9606 requires.
-              Returned attributes are resolver claims—not independent proof of privacy,
-              filtering or capability.
+              These attributes are reported by the resolver.
             </p>
-          ) : (
-            <p className="detail-note field-wide">
-              IANA snapshot reviewed {IANA_DNS_PARAMETER_SNAPSHOT.reviewedAt}; registry last
-              updated {IANA_DNS_PARAMETER_SNAPSHOT.registryLastUpdated}. Unknown RDATA remains
-              visible in RFC 3597 hexadecimal form.
-            </p>
-          )}
+          ) : null}
           {error === '' ? null : (
             <p className="form-error" role="alert">
               {error}
@@ -459,13 +434,16 @@ export function ProtocolLabPage() {
               <h2 id="protocol-results-title">{name}</h2>
             </div>
             <div className="export-actions">
-              <StatusBadge tone={responseTone(response)}>
-                {response.message.responseCode}
+              <StatusBadge
+                tone={observedAnswer(response).kind === 'unknown' ? 'warning' : 'information'}
+              >
+                {observedAnswer(response).label}
               </StatusBadge>
               <CopyButton
                 label="Copy protocol evidence JSON"
                 text={stringifyTechnicalEvidence(
                   {
+                    responseCode: response.message.responseCode,
                     flags: response.message.flags,
                     messageBytes: response.message.messageBytes,
                     records: [
@@ -522,24 +500,31 @@ export function ProtocolLabPage() {
             label="Protocol answer records"
             records={response.message.answers}
           />
-          <dl className="metadata-grid">
-            <div>
-              <dt>RD</dt>
-              <dd>{response.message.flags.recursionDesired ? 'set' : 'clear'}</dd>
-            </div>
-            <div>
-              <dt>AA</dt>
-              <dd>{response.message.flags.authoritativeAnswer ? 'set' : 'clear'}</dd>
-            </div>
-            <div>
-              <dt>AD</dt>
-              <dd>{response.message.flags.authenticatedData ? 'set' : 'clear'}</dd>
-            </div>
-            <div>
-              <dt>Message</dt>
-              <dd>{response.message.messageBytes} bytes</dd>
-            </div>
-          </dl>
+          <details className="protocol-details">
+            <summary>Protocol details</summary>
+            <dl className="metadata-grid">
+              <div>
+                <dt>DNS response code</dt>
+                <dd>{response.message.responseCode}</dd>
+              </div>
+              <div>
+                <dt>RD</dt>
+                <dd>{response.message.flags.recursionDesired ? 'set' : 'clear'}</dd>
+              </div>
+              <div>
+                <dt>AA</dt>
+                <dd>{response.message.flags.authoritativeAnswer ? 'set' : 'clear'}</dd>
+              </div>
+              <div>
+                <dt>AD</dt>
+                <dd>{response.message.flags.authenticatedData ? 'set' : 'clear'}</dd>
+              </div>
+              <div>
+                <dt>Message</dt>
+                <dd>{response.message.messageBytes} bytes</dd>
+              </div>
+            </dl>
+          </details>
           <details className="protocol-details">
             <summary>Exact DNS wire bytes</summary>
             <pre className="raw-output">{rawHex(response)}</pre>

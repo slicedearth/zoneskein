@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { AcmeCheck } from '../components/AcmeCheck';
 import { CopyButton } from '../components/CopyButton';
 import { StatusBadge } from '../components/StatusBadge';
 import { ToolIntro } from '../components/ToolIntro';
@@ -38,6 +39,23 @@ function runStatusMessage(state: CaaRunState): string {
 }
 
 export function CaaPage() {
+  const [mode, setMode] = useState<'caa' | 'acme'>('caa');
+  return (
+    <div className="tool-page">
+      <ToolIntro title="Certificate authority policy" />
+      <div className="mode-tabs" role="group" aria-label="Certificate checks">
+        <button aria-pressed={mode === 'caa'} onClick={() => setMode('caa')}>
+          CAA policy
+        </button>
+        <button aria-pressed={mode === 'acme'} onClick={() => setMode('acme')}>
+          ACME DNS-01
+        </button>
+      </div>
+      {mode === 'acme' ? <AcmeCheck /> : <CaaInspector />}
+    </div>
+  );
+}
+function CaaInspector() {
   const [domain, setDomain] = useState('');
   const [resolverId, setResolverId] = useState<SelectableResolverId>('google');
   const [state, setState] = useState<CaaRunState>('idle');
@@ -50,6 +68,14 @@ export function CaaPage() {
   const [validationMethods, setValidationMethods] = useState('');
   const [critical, setCritical] = useState(false);
   const activeRun = useRef<DnsQueryRun | null>(null);
+
+  useEffect(
+    () => () => {
+      activeRun.current?.cancel();
+      activeRun.current = null;
+    },
+    [],
+  );
 
   const authoredRecord = useMemo(
     () =>
@@ -159,15 +185,6 @@ export function CaaPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="CAA inspection and authoring"
-        title="Follow certificate policy up the tree."
-      >
-        Ask a recursive resolver to process aliases, then walk the original requested name
-        towards its parents and stop at the first observed CAA RRset. Explain critical
-        properties and author issue, issuewild, or issuemail records locally, including
-        standardised CA account and validation-method constraints.
-      </ToolIntro>
       <form className="workbench-form" onSubmit={(event) => void inspect(event)}>
         <div className="field-group field-wide">
           <label htmlFor="caa-domain">DNS name</label>

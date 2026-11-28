@@ -43,6 +43,8 @@ export interface DnsQuestion {
 }
 
 export interface DnsQueryOptions {
+  /** Request a new observation without bypassing cached failures or rate limits. */
+  readonly refresh?: boolean;
   readonly checkingDisabled: boolean;
   readonly dnssecOk: boolean;
   readonly recursionDesired?: boolean;
@@ -125,7 +127,6 @@ export interface ResolverDefinition {
   readonly label: string;
   readonly privacyUrl: string;
   readonly relay?: ResolverRelayDefinition;
-  readonly selectionNote?: string;
   readonly transportNote?: string;
 }
 

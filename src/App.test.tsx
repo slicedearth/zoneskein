@@ -177,7 +177,7 @@ describe('application shell', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'A workbench for the thread in front of you.',
+        name: 'About ZoneSkein',
       }),
     ).toBeVisible();
     expect(document.querySelector('#main-content')).toHaveFocus();
@@ -205,7 +205,7 @@ describe('application shell', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Keep the whole DNS change on one thread.',
+        name: 'Change Workspace',
       }),
     ).toBeVisible();
     expect(window.location.pathname).toBe('/workspace/');
@@ -247,7 +247,7 @@ describe('application shell', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Rehearse the change before DNS feels it.',
+        name: 'Change Lab',
       }),
     ).toBeVisible();
     expect(screen.getByLabelText('Origin for relative names')).toHaveValue('observed.example.');
@@ -305,7 +305,7 @@ describe('application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open in Change Lab' }));
     expect(
       await screen.findByRole('heading', {
-        name: 'Rehearse the change before DNS feels it.',
+        name: 'Change Lab',
       }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Return to Change Workspace' }));

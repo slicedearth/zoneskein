@@ -882,11 +882,7 @@ export function SpfPage({ onUseForDmarc }: SpfPageProps = {}) {
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="SPF policy workbench" title="Unwind SPF before receivers have to.">
-        Parse ordered SPF terms, follow include and redirect dependencies, separate protocol
-        limits from browser requests, simulate one sender context, and create a guarded
-        point-in-time snapshot only when it is safe.
-      </ToolIntro>
+      <ToolIntro title="SPF">Check a sending policy or test a particular sender.</ToolIntro>
       <div className="mode-switch" aria-label="SPF mode">
         <button
           aria-pressed={mode === 'analysis'}
@@ -915,9 +911,8 @@ export function SpfPage({ onUseForDmarc }: SpfPageProps = {}) {
       </div>
       {mode === 'sender' ? (
         <p className="detail-note" id="spf-sender-privacy-note">
-          Use real sender, client, and receiver information only when you are authorised to
-          process it. SPF macros can place those values in DNS questions visible to the selected
-          resolver; synthetic values are safer for demonstrations.
+          SPF macros can include your sender address or IP in DNS queries. Use sample values if
+          these are private.
         </p>
       ) : null}
       <form

@@ -150,11 +150,7 @@ export function EvidenceMapPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="Evidence map" title="See how the strands connect.">
-        Turn a bounded set of live DNS observations into an explorable map. Every line retains
-        its source, time, TTL and uncertainty; the graph never promotes resolver agreement into
-        proof.
-      </ToolIntro>
+      <ToolIntro title="Skein Map">See how a domain’s DNS records connect.</ToolIntro>
       <form className="workbench-form" onSubmit={(event) => void mapDomain(event)}>
         <div className="field-group">
           <label htmlFor="evidence-domain">DNS name</label>
@@ -173,9 +169,10 @@ export function EvidenceMapPage() {
           <label htmlFor="evidence-resolver">Resolver transport</label>
           <select
             id="evidence-resolver"
+            disabled={compare}
             value={resolverId}
             aria-describedby={
-              resolverSelectionNote(resolverId) === undefined
+              resolverSelectionNote(compare ? 'quad9' : resolverId) === undefined
                 ? undefined
                 : 'evidence-resolver-note'
             }
@@ -190,14 +187,17 @@ export function EvidenceMapPage() {
               </option>
             ))}
           </select>
-          {resolverSelectionNote(resolverId) === undefined ? null : (
-            <small id="evidence-resolver-note">{resolverSelectionNote(resolverId)}</small>
+          {resolverSelectionNote(compare ? 'quad9' : resolverId) === undefined ? null : (
+            <small id="evidence-resolver-note">
+              {resolverSelectionNote(compare ? 'quad9' : resolverId)}
+            </small>
           )}
         </div>
         <label className="check-control compare-control">
           <input
             type="checkbox"
             checked={compare}
+            aria-describedby={compare ? 'evidence-resolver-note' : undefined}
             onChange={(event) => {
               invalidate();
               setCompare(event.currentTarget.checked);
@@ -205,11 +205,7 @@ export function EvidenceMapPage() {
           />
           Compare all resolvers
         </label>
-        <p className="detail-note field-wide">
-          This run asks {compare ? 'thirty' : 'ten'} bounded questions for address, alias, mail,
-          authority, policy, service-binding and delegation evidence. Named dependencies are
-          shown but are not recursively queried.
-        </p>
+        <p className="detail-note field-wide">{compare ? 30 : 10} DNS questions.</p>
         {error === '' ? null : (
           <p className="form-error" role="alert">
             {error}
@@ -286,11 +282,7 @@ export function EvidenceMapPage() {
                   differences
                 </StatusBadge>
               </div>
-              <p className="detail-note">
-                Agreement means these recursive resolvers returned equivalent bounded evidence
-                at this moment. It does not establish authoritative truth, global propagation,
-                ownership, or safety.
-              </p>
+
               <div className="comparison-list">
                 {comparisons.map((comparison) => (
                   <details

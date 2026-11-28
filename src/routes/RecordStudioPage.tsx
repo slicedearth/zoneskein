@@ -625,19 +625,9 @@ export function RecordStudioPage({ onCreateWorkspace }: RecordStudioPageProps = 
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="DNS Record Studio" title="Shape records without touching production.">
-        Build standards-based record text locally, inspect exactly what would be copied, and
-        lint a temporary working set before making any provider change. Nothing here sends DNS
-        updates or contacts a nameserver.
+      <ToolIntro title="Record Studio">
+        Build DNS records here, then publish them with your provider.
       </ToolIntro>
-
-      <aside className="conclusion-panel" aria-label="Publication boundary">
-        <StatusBadge tone="information">Local only</StatusBadge>
-        <p>
-          The studio produces reviewable text, not a deployment. Confirm names, values, provider
-          syntax, delegation context, and change controls before publishing elsewhere.
-        </p>
-      </aside>
 
       <form className="workbench-form record-studio-form" onSubmit={addRecord} noValidate>
         <div className="field-group">
@@ -982,10 +972,7 @@ export function RecordStudioPage({ onCreateWorkspace }: RecordStudioPageProps = 
               </table>
             </div>
           )}
-          <p className="detail-note">
-            The local lint pass uses a recommended TTL range of 300–86,400 seconds and applies
-            cross-record checks such as duplicate data and CNAME conflicts.
-          </p>
+          <p className="detail-note">Checks TTLs, duplicates and conflicting records.</p>
         </article>
 
         {lintDocument === null ? null : (

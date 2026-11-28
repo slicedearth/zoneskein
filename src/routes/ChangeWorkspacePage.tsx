@@ -548,8 +548,8 @@ export function ChangeWorkspacePage({
   if (workspace === null || draft === null) {
     return (
       <div className="tool-page">
-        <ToolIntro eyebrow="Local Change Workspace" title="Start a portable DNS change thread.">
-          Workspaces remain local unless you explicitly export one.
+        <ToolIntro title="Change Workspace">
+          Keep a DNS change plan in this tab. Export it to keep a copy.
         </ToolIntro>
         <p className="form-error" role="alert">
           {error}
@@ -567,13 +567,8 @@ export function ChangeWorkspacePage({
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="Local Change Workspace"
-        title="Keep the whole DNS change on one thread."
-      >
-        Create, edit, analyse, import, and export one bounded workspace in memory. Nothing is
-        saved to browser storage, placed in a URL fragment, uploaded, published, or queried
-        automatically.
+      <ToolIntro title="Change Workspace">
+        Keep a DNS change plan in this tab. Export it to keep a copy.
       </ToolIntro>
 
       <details className="method-note">
@@ -608,24 +603,12 @@ export function ChangeWorkspacePage({
       </details>
 
       <article className="method-note workspace-boundary-note">
-        <h2>Local, unencrypted, and not authenticated</h2>
-        <p>
-          Workspace content stays in this tab unless you export it. The exported JSON is not
-          encrypted, and its SHA-256 digest checks consistency rather than authorship or
-          authorisation. Unprovided input stays explicitly unknown.
-        </p>
+        <p>Exported workspaces are not encrypted or signed.</p>
         <details>
           <summary>Read the integrity and import boundaries</summary>
           <p>
-            A digest mismatch shows that the content no longer matches the included digest. A
-            match shows internal consistency only: anyone modifying the file can recompute the
-            digest, so it provides no authenticity, authorisation, or tamper resistance. Import
-            validation checks structure and internal consistency; it does not reproduce or
-            endorse stored analysis. Treat imported analysis as supplied historical data until
-            you run local reanalysis. Imported resolver endpoints are displayed only as inert
-            provenance text and are never contacted by this page. Use workspace content only
-            when you are authorised to process and disclose it. File contents and edits remain
-            in this tab's memory until you export them or leave the page.
+            A matching digest checks the contents, not who made the file. Reanalyse an imported
+            plan before using it.
           </p>
         </details>
       </article>

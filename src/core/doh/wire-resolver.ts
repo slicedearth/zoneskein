@@ -226,7 +226,10 @@ export class WireDnsResolver implements DnsResolver {
   async query(question: DnsQuestion, options: DnsQueryOptions): Promise<DnsResponse> {
     const key = cacheKey(this.definition, question, options);
     const cached = this.#cache.get(key);
-    if (cached !== null) {
+    if (
+      cached !== null &&
+      (!options.refresh || cached.classification === 'resolution-failure')
+    ) {
       if ('error' in cached) throw cached.error;
       return { ...cached.response, question, cache: 'hit' };
     }

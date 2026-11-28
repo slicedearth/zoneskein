@@ -61,7 +61,7 @@ describe('DkimPage', () => {
     const resolver = screen.getByLabelText('Resolver');
     fireEvent.change(resolver, { target: { value: 'quad9' } });
 
-    const note = screen.getByText(/compatibility mode lets Netlify observe the DNS question/iu);
+    const note = screen.getByText(/Quad9 queries go via Netlify/iu);
     expect(note).toHaveAttribute('id', 'dkim-resolver-note');
     expect(resolver).toHaveAttribute('aria-describedby', 'dkim-resolver-note');
   });
@@ -126,9 +126,7 @@ describe('DkimPage', () => {
     expect(messageMode).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     await user.click(messageMode);
-    expect(
-      screen.getByText(/only when you are authorised to process its contents/iu),
-    ).toBeVisible();
+    expect(screen.getByText(/message stays in this tab/iu)).toBeVisible();
     expect(screen.getByRole('form', { name: 'DKIM inputs' })).toHaveAttribute(
       'aria-describedby',
       'dkim-message-privacy-note',

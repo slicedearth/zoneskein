@@ -332,8 +332,10 @@ test('a populated lookup remains accessible and bounded across target widths', a
     .getByLabel('DNS name')
     .fill('long-owner-label.long-owner-label.long-owner-label.example.com');
   await page.getByRole('button', { name: 'Inspect records' }).click();
-  await expect(page.getByText('Completed 1 DNS questions.')).toBeVisible();
+  await expect(page.getByText('Lookup complete.')).toBeVisible();
 
+  await expect(page.getByRole('table', { name: 'DNS answers by record type' })).toBeVisible();
+  await page.getByText('Response details', { exact: true }).click();
   const tableRegion = page.locator('.table-scroll').first();
   await expect(tableRegion).toHaveAttribute('aria-label', /\S/u);
   await expect(tableRegion).toHaveAttribute('tabindex', '0');

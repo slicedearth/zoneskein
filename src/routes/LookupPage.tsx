@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CopyButton } from '../components/CopyButton';
+import { LookupAnswers, type LookupObservation } from '../components/LookupAnswers';
+import { observedAnswer, queryFailureLabels } from '../core/dns/response-view';
 import { RecordTable } from '../components/RecordTable';
 import { SnapshotButton } from '../components/SnapshotButton';
 import { StatusBadge } from '../components/StatusBadge';
@@ -50,22 +52,7 @@ const DIRECT_COMPARISON_RESOLVERS = [
   'google',
 ] as const satisfies readonly ResolverId[];
 
-interface QueryResultBase {
-  readonly question: DnsQuestion;
-  readonly resolverId: ResolverId;
-}
-
-interface QueryFailure extends QueryResultBase {
-  readonly error: DnsQueryError;
-  readonly outcome: 'error';
-}
-
-interface QuerySuccess extends QueryResultBase {
-  readonly outcome: 'response';
-  readonly response: DnsResponse;
-}
-
-type QueryResult = QueryFailure | QuerySuccess;
+type QueryResult = LookupObservation;
 
 interface LookupRunDescriptor {
   readonly comparison: boolean;
@@ -305,8 +292,7 @@ function exportText(
 }
 
 function resultSummary(response: DnsResponse): string {
-  const count = response.message.answers.length;
-  return `${response.resolver.label}, ${response.message.responseCode}, ${String(count)} ${count === 1 ? 'answer' : 'answers'}, ${response.queryTimeMs.toFixed(1)} milliseconds, cache ${response.cache}, authenticated data ${response.message.flags.authenticatedData ? 'set' : 'clear'}`;
+  return response.resolver.label + ', ' + observedAnswer(response).label;
 }
 
 function ResultPanel({
@@ -329,7 +315,7 @@ function ResultPanel({
       <article className="result-panel lookup-result">
         <div className="result-heading">
           <h4>{resolver.label}</h4>
-          <StatusBadge tone="error">{result.error.code}</StatusBadge>
+          <StatusBadge tone="error">{queryFailureLabels[result.error.code]}</StatusBadge>
         </div>
         <p>
           <bdi className="technical-value" dir="ltr">
@@ -341,7 +327,6 @@ function ResultPanel({
   }
   const { response } = result;
   const { message } = response;
-  const answerCount = message.answers.length;
   return (
     <details
       className="result-panel lookup-result"
@@ -350,15 +335,7 @@ function ResultPanel({
     >
       <summary className="result-summary" aria-label={resultSummary(response)}>
         <strong>{response.resolver.label}</strong>
-        <StatusBadge tone={message.responseCode === 'NOERROR' ? 'pass' : 'warning'}>
-          {message.responseCode}
-        </StatusBadge>
-        <span>
-          {answerCount} {answerCount === 1 ? 'answer' : 'answers'}
-        </span>
-        <span>{response.queryTimeMs.toFixed(1)} ms</span>
-        <span>cache {response.cache}</span>
-        <span>AD {message.flags.authenticatedData ? 'set' : 'clear'}</span>
+        <span>{observedAnswer(response).label}</span>
       </summary>
       {expanded ? (
         <>
@@ -408,6 +385,10 @@ function ResultPanel({
           <details className="protocol-details">
             <summary>Protocol details</summary>
             <dl className="metadata-grid">
+              <div>
+                <dt>DNS response code</dt>
+                <dd>{message.responseCode}</dd>
+              </div>
               <div>
                 <dt>Observed</dt>
                 <dd>{new Date(response.receivedAt).toLocaleString()}</dd>
@@ -488,10 +469,7 @@ function ResultPanel({
           ) : null}
           <details>
             <summary>Raw DNS wire message</summary>
-            <p className="detail-note">
-              Exact response bytes in hexadecimal. This is a recursive-resolver response, not an
-              authoritative observation.
-            </p>
+            <p className="detail-note">Response bytes in hexadecimal.</p>
             <pre className="raw-output">{rawHex(response)}</pre>
           </details>
         </>
@@ -502,6 +480,10 @@ function ResultPanel({
 
 export function LookupPage() {
   const domainThread = useDomainThread();
+  const [editing, setEditing] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(false);
+  const [showExport, setShowExport] = useState(false);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
   const [input, setInput] = useState(() => domainThread.domain?.display ?? '');
   const [selectedTypes, setSelectedTypes] = useState<Set<DnsRecordType>>(
     () => new Set(DEFAULT_RECORD_TYPES),
@@ -519,7 +501,7 @@ export function LookupPage() {
   );
   const exports = useMemo(
     () =>
-      completedRun === null
+      completedRun === null || !showExport
         ? null
         : {
             bind: exportText(completedRun, 'bind'),
@@ -527,7 +509,7 @@ export function LookupPage() {
             markdown: exportText(completedRun, 'markdown'),
             plain: exportText(completedRun, 'plain'),
           },
-    [completedRun],
+    [completedRun, showExport],
   );
   const resolverNote = compare
     ? resolverSelectionNote('quad9')
@@ -541,7 +523,13 @@ export function LookupPage() {
     [],
   );
 
+  useEffect(() => {
+    if (completedRun !== null) resultHeading.current?.focus();
+  }, [completedRun]);
+
   function invalidateRun() {
+    setShowEvidence(false);
+    setShowExport(false);
     activeRun.current?.cancel();
     activeRun.current = null;
     setCompletedRun(null);
@@ -558,6 +546,19 @@ export function LookupPage() {
       else next.add(type);
       return next;
     });
+  }
+
+  function typePicker(type: DnsRecordType) {
+    return (
+      <label className="check-control" key={type}>
+        <input
+          type="checkbox"
+          checked={selectedTypes.has(type)}
+          onChange={() => toggleType(type)}
+        />
+        {type}
+      </label>
+    );
   }
 
   function selectAllForwardTypes() {
@@ -641,6 +642,7 @@ export function LookupPage() {
     );
     if (activeRun.current !== run) return;
     activeRun.current = null;
+    setEditing(false);
     setCompletedRun({
       completedAt: new Date().toISOString(),
       descriptor: {
@@ -675,13 +677,13 @@ export function LookupPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="DNS record explorer" title="Follow a name to its answers.">
-        Choose the record types and resolver. ZoneSkein reads the wire answer, keeps its
-        provenance attached, and shows the loose ends. Results remain point-in-time
-        observations, not proof of global propagation.
-      </ToolIntro>
+      <ToolIntro title="DNS lookup" />
 
-      <form className="workbench-form" onSubmit={(event) => void submit(event)}>
+      <form
+        hidden={completedRun !== null && !editing}
+        className="workbench-form"
+        onSubmit={(event) => void submit(event)}
+      >
         <div className="field-group field-wide">
           <label htmlFor="lookup-name">
             DNS name{selectedTypes.has('PTR') ? ' or IP address' : ''}
@@ -729,6 +731,7 @@ export function LookupPage() {
           <input
             type="checkbox"
             checked={compare}
+            aria-describedby={compare ? 'lookup-resolver-note' : undefined}
             onChange={(event) => {
               invalidateRun();
               setCompare(event.currentTarget.checked);
@@ -751,22 +754,24 @@ export function LookupPage() {
               Reset to defaults
             </button>
           </div>
-          <p className="detail-note record-picker-note">
-            Select all includes all {FORWARD_RECORD_TYPES.length} forward record types. PTR
-            remains a separate reverse-address mode.
-          </p>
-          <div>
-            {DNS_RECORD_TYPES.map((type) => (
-              <label className="check-control" key={type}>
-                <input
-                  type="checkbox"
-                  checked={selectedTypes.has(type)}
-                  onChange={() => toggleType(type)}
-                />
-                {type}
-              </label>
-            ))}
-          </div>
+
+          <div>{DEFAULT_RECORD_TYPES.map(typePicker)}</div>
+          <details className="more-types">
+            <summary>
+              More types
+              {selected.filter((t) => !DEFAULT_RECORD_TYPES.some((d) => d === t)).length
+                ? ' (' +
+                  selected.filter((t) => !DEFAULT_RECORD_TYPES.some((d) => d === t)).length +
+                  ' selected)'
+                : ''}
+            </summary>
+            <div className="advanced-types">
+              {DNS_RECORD_TYPES.filter((t) => !DEFAULT_RECORD_TYPES.some((d) => d === t)).map(
+                typePicker,
+              )}
+            </div>
+            <small>PTR looks up an IP address and is selected on its own.</small>
+          </details>
         </fieldset>
         {localError !== '' ? (
           <p className="form-error" role="alert">
@@ -796,76 +801,85 @@ export function LookupPage() {
         aria-atomic="true"
       >
         {state === 'loading' ? 'DNS questions are in progress.' : null}
-        {state === 'success' && completedRun !== null
-          ? `Completed ${String(completedRun.results.length)} DNS questions.`
-          : null}
-        {state === 'partial' ? 'The run completed with partial results.' : null}
+        {state === 'success' && completedRun !== null ? `Lookup complete.` : null}
+        {state === 'partial' ? 'Lookup complete with partial results.' : null}
         {state === 'error' ? 'No DNS question completed successfully.' : null}
         {state === 'cancelled' ? 'The run was cancelled.' : null}
       </div>
 
-      {completedRun === null || exports === null ? null : (
+      {completedRun === null ? null : (
         <section className="results lookup-results" aria-labelledby="lookup-results-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Observed evidence</p>
-              <h2 id="lookup-results-title">
+              <h2 id="lookup-results-title" ref={resultHeading} tabIndex={-1}>
                 Lookup results for {completedRun.descriptor.submittedInput}
               </h2>
             </div>
-            <div className="export-actions" aria-label="Copy results">
-              {completedRun.descriptor.resolverIds.length > 1 ? (
-                <>
-                  <button
-                    className="quiet-button"
-                    type="button"
-                    disabled
-                    title="Use JSON or Markdown to preserve resolver provenance and failures."
-                  >
-                    Plain answers unavailable
-                  </button>
-                  <button
-                    className="quiet-button"
-                    type="button"
-                    disabled
-                    title="Use JSON or Markdown to preserve resolver provenance and failures."
-                  >
-                    BIND answers unavailable
-                  </button>
-                </>
-              ) : (
-                <>
-                  <CopyButton label="Copy plain answers" text={exports.plain} />
-                  <CopyButton label="Copy BIND answers" text={exports.bind} />
-                </>
-              )}
-              <CopyButton label="Copy JSON evidence" text={exports.json} />
-              <CopyButton label="Copy Markdown evidence" text={exports.markdown} />
-              <SnapshotButton
-                content={exports.json}
-                title={`DNS lookup — ${completedRun.descriptor.submittedInput}`}
-                tool="lookup"
-              />
+            <div className="export-actions">
+              <button
+                className="quiet-button"
+                type="button"
+                onClick={() => {
+                  setEditing(true);
+                  requestAnimationFrame(() => document.getElementById('lookup-name')?.focus());
+                }}
+              >
+                Edit query
+              </button>
+              <details open={showExport} onToggle={(e) => setShowExport(e.currentTarget.open)}>
+                <summary>Export</summary>
+                {exports && (
+                  <div className="lookup-export-options">
+                    {completedRun.descriptor.resolverIds.length === 1 && (
+                      <>
+                        <CopyButton label="Copy plain answers" text={exports.plain} />
+                        <CopyButton label="Copy BIND answers" text={exports.bind} />
+                      </>
+                    )}
+                    <CopyButton label="Copy JSON evidence" text={exports.json} />
+                    <CopyButton label="Copy Markdown evidence" text={exports.markdown} />
+                    <SnapshotButton
+                      content={exports.json}
+                      title={'DNS lookup — ' + completedRun.descriptor.submittedInput}
+                      tool="lookup"
+                    />
+                  </div>
+                )}
+              </details>
             </div>
           </div>
-          {completedRun.descriptor.recordTypes.map((type) => (
-            <section
-              className="lookup-result-group"
-              aria-labelledby={`lookup-result-group-${type.toLowerCase()}`}
-              key={type}
-            >
-              <h3 id={`lookup-result-group-${type.toLowerCase()}`}>{type} records</h3>
-              {completedRun.results
-                .filter((result) => result.question.type === type)
-                .map((result) => (
-                  <ResultPanel
-                    collapsedByDefault={completedRun.descriptor.comparison}
-                    result={result}
-                    key={`${result.question.type}-${result.resolverId}`}
-                  />
-                ))}
-            </section>
-          ))}
+          <p className="lookup-source">
+            {completedRun.descriptor.resolverIds.map((id) => RESOLVERS[id].label).join(' · ')} ·{' '}
+            <time dateTime={completedRun.completedAt}>
+              {new Date(completedRun.completedAt).toLocaleTimeString()}
+            </time>
+          </p>
+          <LookupAnswers
+            results={completedRun.results}
+            compare={completedRun.descriptor.comparison}
+          />
+          <details open={showEvidence} onToggle={(e) => setShowEvidence(e.currentTarget.open)}>
+            <summary>Response details</summary>
+            {showEvidence &&
+              completedRun.descriptor.recordTypes.map((type) => (
+                <section
+                  className="lookup-result-group"
+                  aria-labelledby={`lookup-result-group-${type.toLowerCase()}`}
+                  key={type}
+                >
+                  <h3 id={`lookup-result-group-${type.toLowerCase()}`}>{type} records</h3>
+                  {completedRun.results
+                    .filter((result) => result.question.type === type)
+                    .map((result) => (
+                      <ResultPanel
+                        collapsedByDefault={completedRun.descriptor.comparison}
+                        result={result}
+                        key={`${result.question.type}-${result.resolverId}`}
+                      />
+                    ))}
+                </section>
+              ))}
+          </details>
         </section>
       )}
     </div>
