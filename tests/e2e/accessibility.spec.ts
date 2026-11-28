@@ -288,17 +288,63 @@ test('nested DNSSEC key and transport evidence remains accessible without claimi
 });
 
 for (const route of STATIC_ROUTES) {
-  test(`${route} has no detectable WCAG A or AA violations`, async ({ page }) => {
+  test(`${route} has no detectable WCAG A or AA violations in either palette`, async ({
+    page,
+  }) => {
     await page.goto(route);
     await expect(page.locator('main h1')).toBeVisible();
-
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-
-    expect(results.violations, summariseViolations(results.violations)).toEqual([]);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        results.violations,
+        `${colorScheme}: ${summariseViolations(results.violations)}`,
+      ).toEqual([]);
+    }
   });
 }
+
+test('compact navigation keeps touch targets and open menus inside the viewport', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  for (const width of [320, 349, 350, 390, 520]) {
+    await page.setViewportSize({ width, height: 844 });
+    const targets = await nav
+      .locator(':scope > a, :scope > details > summary')
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const { top, left, right, height } = element.getBoundingClientRect();
+          return { top: Math.round(top), left, right, height };
+        }),
+      );
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) {
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      expect(target.left).toBeGreaterThanOrEqual(0);
+      expect(target.right).toBeLessThanOrEqual(width);
+    }
+    if (width >= 350) expect(new Set(targets.map((target) => target.top)).size).toBe(1);
+    for (const label of ['Inspect', 'Prepare']) {
+      const toggle = nav.getByText(label, { exact: true });
+      await toggle.click();
+      const menu = nav.locator('details[open] .nav-group-links');
+      await expect(menu).toBeVisible();
+      const rect = await menu.evaluate((element) => {
+        const { left, right } = element.getBoundingClientRect();
+        return { left, right };
+      });
+      expect(rect.left).toBeGreaterThanOrEqual(0);
+      expect(rect.right).toBeLessThanOrEqual(width);
+      await page.keyboard.press('Escape');
+      await expect(toggle).toBeFocused();
+    }
+  }
+});
 
 test('every static route reflows without document-level horizontal scrolling', async ({
   page,
