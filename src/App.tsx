@@ -156,19 +156,24 @@ const toolGroups = [
 ] as const;
 
 const lightScheme = '(prefers-color-scheme: light)';
+const compactHeaderQuery = '(max-width: 720px)';
 
-function systemTheme(): Theme {
-  return typeof window.matchMedia === 'function' && window.matchMedia(lightScheme).matches
-    ? 'light'
-    : 'dark';
+function matchesMedia(query: string): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
 }
 
-function subscribeTheme(onChange: () => void): () => void {
+function subscribeMedia(query: string, onChange: () => void): () => void {
   if (typeof window.matchMedia !== 'function') return () => undefined;
-  const scheme = window.matchMedia(lightScheme);
-  scheme.addEventListener('change', onChange);
-  return () => scheme.removeEventListener('change', onChange);
+  const media = window.matchMedia(query);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
 }
+
+const systemTheme = (): Theme => (matchesMedia(lightScheme) ? 'light' : 'dark');
+const subscribeTheme = (onChange: () => void) => subscribeMedia(lightScheme, onChange);
+const compactHeaderMatches = () => matchesMedia(compactHeaderQuery);
+const subscribeCompactHeader = (onChange: () => void) =>
+  subscribeMedia(compactHeaderQuery, onChange);
 
 function closeNavigation(navigation: HTMLElement | null): void {
   navigation?.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((group) => {
@@ -178,6 +183,7 @@ function closeNavigation(navigation: HTMLElement | null): void {
 
 export function App() {
   const preferredTheme = useSyncExternalStore(subscribeTheme, systemTheme);
+  const compactHeader = useSyncExternalStore(subscribeCompactHeader, compactHeaderMatches);
   const [chosenTheme, setChosenTheme] = useState<Theme | null>(null);
   const theme = chosenTheme ?? preferredTheme;
   const [route, setRoute] = useState(() => applicationPath());
@@ -287,6 +293,21 @@ export function App() {
     openRoute('dmarc/');
   }
 
+  const themeToggle = (
+    <button
+      className="theme-toggle"
+      key="theme-toggle"
+      type="button"
+      onClick={() => setChosenTheme(theme === 'dark' ? 'light' : 'dark')}
+      aria-describedby="theme-toggle-description"
+      title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+    >
+      <span className="theme-toggle-label">Theme:</span>{' '}
+      <strong>{theme === 'dark' ? 'Dark' : 'Light'}</strong>
+      <span className={`theme-toggle-symbol theme-toggle-symbol-${theme}`} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -302,6 +323,7 @@ export function App() {
             <span>Skein</span>
           </span>
         </a>
+        {compactHeader ? themeToggle : null}
         <div
           className="site-navigation"
           ref={navigationRef}
@@ -333,6 +355,7 @@ export function App() {
           <button
             className="menu-toggle"
             type="button"
+            aria-label="Menu"
             aria-expanded={mobileMenuOpen}
             aria-controls="primary-navigation"
             ref={menuButtonRef}
@@ -352,7 +375,6 @@ export function App() {
                 </g>
               )}
             </svg>
-            <span className="menu-toggle-label">Menu</span>
           </button>
           <nav
             aria-label="Primary navigation"
@@ -402,20 +424,7 @@ export function App() {
         <span id="theme-toggle-description" className="visually-hidden">
           Switch to {theme === 'dark' ? 'light' : 'dark'} theme
         </span>
-        <button
-          className="theme-toggle"
-          type="button"
-          onClick={() => setChosenTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-describedby="theme-toggle-description"
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-        >
-          <span className="theme-toggle-label">Theme:</span>{' '}
-          <strong>{theme === 'dark' ? 'Dark' : 'Light'}</strong>
-          <span
-            className={`theme-toggle-symbol theme-toggle-symbol-${theme}`}
-            aria-hidden="true"
-          />
-        </button>
+        {compactHeader ? null : themeToggle}
       </header>
 
       <main className={route === '' ? 'home-main' : undefined} id="main-content" tabIndex={-1}>

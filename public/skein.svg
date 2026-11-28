@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 178" fill="none">
   <defs>
-    <path id="coral" d="M15 81c34 3 46-22 58-40 17-28 57-30 78-14 23 18 17 56-8 66-23 9-52-9-47-28 6-22 52-31 91-14 27 12 39 38 26 55-16 23-54 23-70 9-19-18 5-40 26-51 38-21 66-18 99-18 24 0 45 1 63 1h66"/>
-    <path id="gold" d="M29 119c23-2 45 11 72 16 38 9 73-4 91-28 14-18 7-41-10-51-24-14-68-8-81 12-14 22 1 52 28 60 33 10 70-7 94-21 25-14 45-20 74-19 27 1 54 1 100 1"/>
-    <path id="mint" d="M17 155c35-7 59-27 65-51 6-23-5-44 11-59 21-21 65-17 86 0 22 18 16 43-3 57-17 12-44 11-49-2-8-17 18-30 39-25 33 8 50 34 71 45 29 16 59 11 88 11h72"/>
-    <path id="coral-crossing" d="M73 41c17-28 57-30 78-14 23 18 17 56-8 66"/>
-    <path id="gold-crossing" d="M129 128c33 10 70-7 94-21"/>
+    <path id="coral" d="M18 150C53 142 79 155 106 143S151 116 174 94C197 69 214 58 237 50S274 47 295 47H397"/>
+    <path id="gold" d="M25 92C49 96 59 79 80 66C108 46 130 51 153 55C178 61 192 70 214 82C240 94 271 89 312 89H397"/>
+    <path id="mint" d="M17 37C44 43 67 52 85 73S119 116 139 130C172 154 203 149 238 138C264 130 291 131 314 131H397"/>
+    <clipPath id="gold-over-coral">
+      <circle cx="197" cy="73" r="23"/>
+    </clipPath>
   </defs>
   <g stroke-linecap="round" stroke-linejoin="round">
-    <use href="#coral" stroke="#211438" stroke-width="9.5"/>
-    <use href="#coral" stroke="#ff668c" stroke-width="5.5"/>
-    <use href="#gold" stroke="#211438" stroke-width="9.5"/>
-    <use href="#gold" stroke="#ffd25f" stroke-width="5.5"/>
+    <g id="gold-thread">
+      <use href="#gold" stroke="#211438" stroke-width="9.5"/>
+      <use href="#gold" stroke="#ffd25f" stroke-width="5.5"/>
+    </g>
     <use href="#mint" stroke="#211438" stroke-width="9.5"/>
     <use href="#mint" stroke="#73edc5" stroke-width="5.5"/>
-    <use href="#coral-crossing" stroke="#211438" stroke-width="9.5"/>
-    <use href="#coral-crossing" stroke="#ff668c" stroke-width="5.5"/>
-    <use href="#gold-crossing" stroke="#211438" stroke-width="9.5"/>
-    <use href="#gold-crossing" stroke="#ffd25f" stroke-width="5.5"/>
+    <use href="#coral" stroke="#211438" stroke-width="9.5"/>
+    <use href="#coral" stroke="#ff668c" stroke-width="5.5"/>
+    <use href="#gold-thread" clip-path="url(#gold-over-coral)"/>
   </g>
   <g stroke="#211438" stroke-width="2">
     <circle cx="397" cy="47" r="7" fill="#ff668c"/>

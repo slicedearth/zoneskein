@@ -312,7 +312,9 @@ test('the handset menu keeps the header short and supports keyboard dismissal', 
 }) => {
   await page.goto('/');
   const header = page.getByRole('banner');
-  const button = header.getByRole('button', { name: 'Menu' });
+  const button = header.getByRole('button', { name: 'Menu', exact: true });
+  const themeToggle = header.getByRole('button', { name: /Theme: (?:Light|Dark)/u });
+  const home = header.getByRole('link', { name: 'ZoneSkein home' });
   const nav = page.locator('#primary-navigation');
   const inspect = nav.getByText('Inspect', { exact: true });
   const prepare = nav.getByText('Prepare', { exact: true });
@@ -335,7 +337,18 @@ test('the handset menu keeps the header short and supports keyboard dismissal', 
     ).toBeLessThan(2);
     expect(headerTargets.every(({ left, right }) => left >= 0 && right <= width)).toBe(true);
 
-    await button.focus();
+    const themeBounds = await themeToggle.boundingBox();
+    const buttonBounds = await button.boundingBox();
+    expect(themeBounds?.x).toBeDefined();
+    expect(buttonBounds?.x).toBeGreaterThan(themeBounds?.x ?? width);
+    expect(buttonBounds?.width).toBeGreaterThanOrEqual(44);
+    await expect(button).toHaveText('');
+
+    await home.focus();
+    await page.keyboard.press('Tab');
+    await expect(themeToggle).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(button).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(button).toHaveAttribute('aria-expanded', 'true');
     await expect(nav).toBeVisible();
@@ -377,6 +390,9 @@ test('the handset menu keeps the header short and supports keyboard dismissal', 
   await page.setViewportSize({ width: 721, height: 844 });
   await expect(nav).toBeVisible();
   await expect(button).toBeHidden();
+  await home.focus();
+  await page.keyboard.press('Tab');
+  await expect(inspect).toBeFocused();
 });
 
 test('every static route reflows without document-level horizontal scrolling', async ({
