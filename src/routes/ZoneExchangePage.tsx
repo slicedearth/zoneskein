@@ -211,7 +211,7 @@ export function ZoneExchangePage() {
                 className="visually-hidden"
                 type="file"
                 multiple
-                {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
+                webkitdirectory=""
                 onChange={(event) => void selectFiles(event.currentTarget.files)}
               />
               <span className="field-help" role="status">
