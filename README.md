@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/logo.svg" width="152" alt="ZoneSkein interwoven Z and S strands">
+  <img src="public/logo.svg" width="76" alt="ZoneSkein Z/S monogram">
 </p>
 
-<h1 align="center">ZoneSkein</h1>
+<h1 align="center"><img src="public/wordmark.svg" width="235" alt="ZoneSkein"></h1>
 
 <p align="center">
   <strong>Untangle DNS.</strong><br>

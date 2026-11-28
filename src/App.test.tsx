@@ -24,16 +24,21 @@ describe('application shell', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Untangle DNS.' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Trace a DNS name' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Open lookup' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Explore the DNS map' })).toHaveAttribute(
       'href',
-      '/lookup/',
-    );
-    expect(screen.getByRole('link', { name: 'Tour the workbench' })).toHaveAttribute(
-      'href',
-      '/about/',
+      '/map/',
     );
     expect(document.querySelector('.brand img')).toHaveAttribute('src', '/logo.svg');
-    expect(screen.getByRole('link', { name: /Trace DNSSEC trust/ })).toHaveAttribute(
+    expect(document.querySelector('.wordmark-zone')).toHaveAttribute(
+      'href',
+      '/wordmark.svg#zone',
+    );
+    expect(document.querySelector('.wordmark-skein')).toHaveAttribute(
+      'href',
+      '/wordmark.svg#skein',
+    );
+    expect(screen.getByRole('link', { name: /^DNSSEC Verify a signature/ })).toHaveAttribute(
       'href',
       '/dnssec/',
     );
@@ -41,11 +46,24 @@ describe('application shell', () => {
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms/');
   });
 
+  it('keeps an invalid home name on the form and clears the error when edited', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const input = screen.getByLabelText('DNS name');
+    await user.type(input, 'not a name');
+    await user.click(screen.getByRole('button', { name: 'Open lookup' }));
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toBeVisible();
+    expect(window.location.pathname).toBe('/');
+    await user.clear(input);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('offers a keyboard-operable theme control', async () => {
     const user = userEvent.setup();
     const themeColour = document.createElement('meta');
     themeColour.name = 'theme-color';
-    themeColour.content = '#17102f';
+    themeColour.content = '#152920';
     document.head.append(themeColour);
     render(<App />);
 
@@ -63,7 +81,7 @@ describe('application shell', () => {
     ).toHaveTextContent('Theme: Light');
     expect(control).toHaveAccessibleDescription('Switch to dark theme');
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-    expect(themeColour).toHaveAttribute('content', '#fff3dc');
+    expect(themeColour).toHaveAttribute('content', '#faf7ee');
     themeColour.remove();
   });
 

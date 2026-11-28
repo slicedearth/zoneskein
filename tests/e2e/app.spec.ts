@@ -573,3 +573,37 @@ test('compares pasted parent and child observations without contacting a nameser
   await expect(page.getByText(/Glue for/)).toContainText('Differ');
   expect(remote).toEqual([]);
 });
+
+test('opens a name from the home page without querying or putting it in the URL', async ({
+  page,
+}) => {
+  const dns: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('dns-query') || r.url().includes('/api/doh/')) dns.push(r.url());
+  });
+  await page.goto('/');
+  await expect(page.locator('.brand img')).toHaveAttribute('src', '/logo.svg');
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute(
+    'href',
+    '/logo.svg',
+  );
+  await page.getByLabel('DNS name', { exact: true }).fill('sample.example');
+  await page.getByRole('button', { name: 'Open lookup' }).click();
+  await expect(page).toHaveURL(/\/lookup\/$/u);
+  await expect(page.getByLabel('DNS name', { exact: true })).toHaveValue('sample.example');
+  expect(dns).toEqual([]);
+});
+
+test('follows the system palette until a visitor chooses a theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const screen = page.locator('html');
+  await expect(screen).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(screen).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Theme: Dark' }).click();
+  await expect(screen).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(screen).toHaveAttribute('data-theme', 'light');
+});
