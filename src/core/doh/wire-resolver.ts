@@ -228,11 +228,11 @@ export class WireDnsResolver implements DnsResolver {
     const cached = this.#cache.get(key);
     if (cached !== null) {
       if ('error' in cached) throw cached.error;
-      return { ...cached.response, cache: 'hit' };
+      return { ...cached.response, question, cache: 'hit' };
     }
 
     const active = this.#inFlight.get(key);
-    if (active !== undefined) return { ...(await active), cache: 'shared' };
+    if (active !== undefined) return { ...(await active), question, cache: 'shared' };
 
     const promise = this.#request(question, options).finally(() => this.#inFlight.delete(key));
     this.#inFlight.set(key, promise);
@@ -342,8 +342,12 @@ export class WireDnsResolver implements DnsResolver {
         );
       }
 
+      const age = response.headers.get('Age');
       return {
         cache: 'miss',
+        ...(age === null
+          ? {}
+          : { httpAgeSeconds: /^\d+$/u.test(age) ? Math.min(Number(age), 2 ** 31) : null }),
         message,
         queryTimeMs: Math.max(0, this.#now() - started),
         question,

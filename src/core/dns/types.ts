@@ -131,6 +131,8 @@ export interface ResolverDefinition {
 
 export interface DnsResponse {
   readonly cache: 'hit' | 'miss' | 'shared';
+  /** Undefined if Age is absent or hidden by CORS; null if present but unusable. */
+  readonly httpAgeSeconds?: number | null;
   readonly message: DnsMessage;
   readonly question: DnsQuestion;
   readonly queryTimeMs: number;

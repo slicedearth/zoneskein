@@ -115,6 +115,12 @@ function remainingTtl(ttl: number, response: DnsResponse, now: number): number {
   return Math.max(0, ttl - ageSeconds);
 }
 
+function upstreamRemaining(ttl: number, response: DnsResponse): number {
+  const age = response.httpAgeSeconds;
+  if (age === null || (age !== undefined && (!Number.isSafeInteger(age) || age < 0))) return 0;
+  return Math.max(0, ttl - (age ?? 0));
+}
+
 function negativeClassification(response: DnsResponse): DnsCacheClassification {
   const denialTypes = new Set(['NSEC', 'NSEC3']);
   const hasDenial = response.message.authorities.some((record) => denialTypes.has(record.type));
@@ -162,7 +168,10 @@ function responseClassification(response: DnsResponse): DnsCacheClassification {
 
 function positiveResponseTtl(response: DnsResponse, now: number): number {
   const records = reachablePositiveRecords(response);
-  const ttl = minimum(recordTtlCandidates(records), MAX_CACHE_TTL_SECONDS);
+  const ttl = Math.min(
+    MAX_CACHE_TTL_SECONDS,
+    upstreamRemaining(minimum(recordTtlCandidates(records), 0xffff_ffff), response),
+  );
   return remainingTtl(capBySignatureExpiration(ttl, records, response), response, now);
 }
 
@@ -185,7 +194,7 @@ function negativeResponseTtl(
       : undefined;
   const negativeTtl = response.message.negativeCacheTtl ?? derivedNegativeTtl;
   if (negativeTtl === undefined) return 0;
-  let ttl = Math.min(negativeTtl, MAX_NEGATIVE_CACHE_TTL_SECONDS);
+  let ttl = negativeTtl;
   if (authenticated) {
     const denialRecords = response.message.authorities.filter(
       (record) =>
@@ -195,9 +204,11 @@ function negativeResponseTtl(
         record.type === 'RRSIG',
     );
     ttl = Math.min(ttl, ...recordTtlCandidates(denialRecords));
-    ttl = capBySignatureExpiration(ttl, denialRecords, response);
+    ttl = capBySignatureExpiration(upstreamRemaining(ttl, response), denialRecords, response);
+  } else {
+    ttl = upstreamRemaining(ttl, response);
   }
-  return remainingTtl(ttl, response, now);
+  return remainingTtl(Math.min(MAX_NEGATIVE_CACHE_TTL_SECONDS, ttl), response, now);
 }
 
 export class DnsMemoryCache {

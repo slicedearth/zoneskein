@@ -8,7 +8,12 @@ import { IANA_DNS_PARAMETER_SNAPSHOT, knownIanaRecordType } from '../core/dns/ia
 import { validateDnsName } from '../core/dns/names';
 import { useDomainThread } from '../core/domain-thread';
 import { parseGenericRecordType } from '../core/dns/record-types';
-import { DnsQueryError, type DnsRecordType, type DnsResponse } from '../core/dns/types';
+import {
+  DNS_RECORD_TYPES,
+  DnsQueryError,
+  type DnsRecordType,
+  type DnsResponse,
+} from '../core/dns/types';
 import { DnsQueryRun } from '../core/doh/query-run';
 import { createDnsResolver } from '../core/doh/resolvers';
 import { inspectResinfo, type ResinfoReport } from '../core/protocol/resinfo';
@@ -24,33 +29,9 @@ function selectedType(
 ): { readonly code: number; readonly type: DnsRecordType } | { readonly error: string } {
   const known = knownIanaRecordType(value);
   if (known !== null) {
-    const supportedNames = new Set<DnsRecordType>([
-      'A',
-      'AAAA',
-      'CNAME',
-      'MX',
-      'NS',
-      'TXT',
-      'SOA',
-      'CAA',
-      'SRV',
-      'DS',
-      'DNSKEY',
-      'RRSIG',
-      'NSEC',
-      'NSEC3',
-      'TLSA',
-      'ZONEMD',
-      'HTTPS',
-      'SVCB',
-      'CDS',
-      'CDNSKEY',
-      'CSYNC',
-      'DSYNC',
-    ]);
     return {
       code: known.code,
-      type: supportedNames.has(known.name as DnsRecordType)
+      type: (DNS_RECORD_TYPES as readonly string[]).includes(known.name)
         ? (known.name as DnsRecordType)
         : (`TYPE${String(known.code)}` as DnsRecordType),
     };

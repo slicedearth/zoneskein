@@ -205,7 +205,7 @@ function jsonExport(run: CompletedLookupRun): string {
             outcome: result.outcome,
           };
         }
-        const { message, cache, queryTimeMs, receivedAt } = result.response;
+        const { message, cache, queryTimeMs, receivedAt, httpAgeSeconds } = result.response;
         return {
           ...context,
           outcome: result.outcome,
@@ -221,6 +221,7 @@ function jsonExport(run: CompletedLookupRun): string {
             queryTimeMs,
             receivedAt,
             responseCode: message.responseCode,
+            ...(httpAgeSeconds === undefined ? {} : { httpAgeSeconds }),
           },
         };
       }),

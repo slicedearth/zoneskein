@@ -72,18 +72,22 @@ export function validateDnsName(input: string): Result<ValidatedDnsName, DnsName
 
   let ascii: string;
   try {
-    const parsed = new URL(`https://${source}/`);
+    // A fixed non-numeric suffix keeps URL's IDNA conversion without its IPv4
+    // shorthand coercion (e.g. the DNS owner "123." must never become 0.0.0.123).
+    const suffix = '.invalid';
+    const parsed = new URL(`https://${source}${suffix}/`);
     if (
       parsed.username !== '' ||
       parsed.password !== '' ||
       parsed.port !== '' ||
       parsed.pathname !== '/' ||
       parsed.search !== '' ||
-      parsed.hash !== ''
+      parsed.hash !== '' ||
+      !parsed.hostname.endsWith(suffix)
     ) {
       return error('invalid-hostname', 'Enter a DNS name without URL components.');
     }
-    ascii = parsed.hostname.toLowerCase();
+    ascii = parsed.hostname.slice(0, -suffix.length).toLowerCase();
   } catch {
     return error('invalid-hostname', 'The hostname could not be converted to IDNA ASCII.');
   }

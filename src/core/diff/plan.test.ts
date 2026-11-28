@@ -57,6 +57,21 @@ describe('DNS change planning', () => {
     );
   });
 
+  it('requires a serial advance for published changes, not identical or reformatted data', () => {
+    const soa = '@ 300 IN SOA ns.example. hostmaster.example. 42 3600 600 86400 300\n';
+    const old = soa + 'www 300 IN A 192.0.2.1';
+    for (const same of [old, soa + 'WWW 300 IN A 192.0.2.1 ; comment']) {
+      expect(plan(old, same).findings.map((finding) => finding.code)).not.toContain(
+        'soa-serial-not-increased',
+      );
+    }
+    for (const edit of ['www 299 IN A 192.0.2.1', 'www 300 IN A 192.0.2.2']) {
+      expect(plan(old, soa + edit).findings.map((finding) => finding.code)).toContain(
+        'soa-serial-not-increased',
+      );
+    }
+  });
+
   it('preserves malformed empty labels in unresolved target findings', () => {
     const report = plan('', 'www 300 IN CNAME missing..target');
     const targetFinding = report.findings.find(
