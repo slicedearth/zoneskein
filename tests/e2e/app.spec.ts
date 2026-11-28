@@ -1,3 +1,4 @@
+import { ROOT_DNSKEY_CAPTURE } from '../../src/test/root-dnskey-capture';
 import { decode, encode, type Answer } from '@dnsquery/dns-packet';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -17,7 +18,7 @@ async function allowCors(route: Route): Promise<boolean> {
   return true;
 }
 
-async function mockDns(page: Page): Promise<void> {
+async function mockDns(page: Page, difference = false, recordCount = 1): Promise<void> {
   await page.route('**/dns-query*', async (route) => {
     if (await allowCors(route)) return;
     const request = route.request();
@@ -52,15 +53,16 @@ async function mockDns(page: Page): Promise<void> {
     if (question === undefined) throw new Error('Expected one DNS question.');
     const answers =
       question.type === 'A'
-        ? [
-            {
-              class: 'IN' as const,
-              data: '192.0.2.25',
-              name: question.name,
-              ttl: 300,
-              type: 'A' as const,
-            },
-          ]
+        ? Array.from({ length: recordCount }, (_, index) => ({
+            class: 'IN' as const,
+            data:
+              difference && new URL(request.url()).hostname === 'dns.quad9.net'
+                ? '192.0.2.26'
+                : `192.0.2.${String(25 + index)}`,
+            name: question.name,
+            ttl: 300,
+            type: 'A' as const,
+          }))
         : [];
     const response = encode({
       answers,
@@ -139,12 +141,30 @@ test('lookup decodes a mocked DNS wire answer', async ({ page }) => {
   await page.getByLabel('DNS name').fill('example.com');
   await page.getByRole('button', { name: 'Inspect records' }).click();
 
-  await expect(page.getByText('Completed 1 DNS questions.')).toBeVisible();
+  await expect(page.getByText('Lookup complete.')).toBeVisible();
   await expect(page.getByText('192.0.2.25', { exact: true })).toBeVisible();
+  await page.getByText('Response details', { exact: true }).click();
   await page.getByText('Protocol details', { exact: true }).click();
   await expect(page.getByText('56 bytes')).toBeVisible();
 });
 
+test('compares actual values in place without opening protocol details', async ({ page }) => {
+  await mockDns(page, true);
+  await page.goto('/lookup/');
+  await page.getByLabel('DNS name').fill('compare.example');
+  await page.getByLabel('Compare Cloudflare, Google and Quad9').check();
+  await page.getByRole('button', { name: 'Inspect records' }).click();
+  const answers = page.getByRole('table', { name: 'DNS answers by record type' });
+  await expect(answers.getByRole('row').filter({ hasText: '192.0.2.26' })).toContainText(
+    'Quad9',
+  );
+  await expect(answers.getByRole('row').filter({ hasText: '192.0.2.25' })).toContainText(
+    'Google',
+  );
+  await expect(answers.getByText('No MX records returned')).toBeVisible();
+  await expect(page.getByText('NOERROR', { exact: true })).not.toBeVisible();
+  await expect(page.getByRole('heading', { name: /Lookup results for/ })).toBeFocused();
+});
 test('evidence map renders an explorable graph from bounded DNS observations', async ({
   page,
 }) => {
@@ -166,6 +186,22 @@ test('evidence map renders an explorable graph from bounded DNS observations', a
   await expect(page.getByRole('region', { name: 'Evidence graph data' })).toBeVisible();
 });
 
+test('lays out a larger graph in a worker while retaining the evidence table', async ({
+  page,
+}) => {
+  await mockDns(page, false, 32);
+  await page.goto('/map/');
+  await page.getByLabel('DNS name').fill('large.example');
+  const worker = page.waitForEvent('worker', {
+    predicate: (w) => w.url().includes('layout-worker'),
+  });
+  await page.getByRole('button', { name: 'Build evidence map' }).click();
+  await worker;
+  const graph = page.locator('svg.evidence-graph');
+  await expect(graph.getByRole('button', { name: /record: A .*192\.0\.2\.56/ })).toBeVisible();
+  await page.getByText(/Accessible evidence tables/).click();
+  await expect(page.getByRole('region', { name: 'Evidence graph data' })).toBeVisible();
+});
 test('protocol lab decodes an ECH configuration entirely locally', async ({ page }) => {
   await page.goto('/protocol/');
   await page.getByRole('button', { name: 'ECH decoder' }).click();
@@ -188,7 +224,9 @@ test('protocol lab accepts its default numeric type through the wire resolver', 
   await page.getByRole('button', { name: 'Query data type' }).click();
   await expect(page.getByRole('heading', { name: 'example.com', exact: true })).toBeVisible();
   const response = page.getByRole('region', { name: 'example.com', exact: true });
-  await expect(response.locator('.status-badge')).toContainText('NOERROR');
+  await expect(response.locator('.status-badge')).toContainText('No TYPE66 records returned');
+  await response.getByText('Protocol details', { exact: true }).click();
+  await expect(response.getByText('NOERROR', { exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
@@ -342,6 +380,7 @@ test('change comparison builds a risk-aware staged rollout', async ({ page }) =>
   ).toBeVisible();
   await expect(planPanel.locator('.status-badge')).toContainText('high risk');
   await expect(page.getByText('3600 seconds', { exact: true })).toBeVisible();
+  await page.getByText('Rollout and rollback guidance', { exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Publish in dependency order' }),
   ).toBeVisible();
@@ -450,4 +489,22 @@ test('local snapshots require opt-in and a separate save', async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enable local snapshots' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Local test report' })).toHaveCount(0);
+});
+
+test('replays a known signed root capture without a DNS request', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (/dns-query|api\/doh/u.test(r.url())) requests.push(r.url());
+  });
+  await page.goto('/snapshots/');
+  await page.getByText('Replay DNSSEC evidence offline', { exact: true }).click();
+  await page
+    .getByLabel('DNSSEC evidence JSON')
+    .setInputFiles({
+      name: 'root.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ ...ROOT_DNSKEY_CAPTURE, state: 'bogus' })),
+    });
+  await expect(page.getByRole('heading', { name: '. · secure' })).toBeVisible();
+  expect(requests).toEqual([]);
 });

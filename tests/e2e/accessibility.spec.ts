@@ -277,6 +277,8 @@ test('nested DNSSEC key and transport evidence remains accessible without claimi
   await page.goto('/dnssec/');
   await page.getByLabel('Zone or owner name').fill('example.test');
   await page.getByRole('button', { name: 'Validate DNSSEC', exact: true }).click();
+  await page.getByText('Chain step details', { exact: true }).click();
+  await page.getByText('Captured DNS evidence', { exact: true }).click();
   await expect(page.getByRole('region', { name: 'DNSSEC DNSKEY records' })).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'DNSSEC DNSKEY records' }).locator('tbody tr'),
