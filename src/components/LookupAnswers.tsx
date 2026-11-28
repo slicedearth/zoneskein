@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import ipaddr from 'ipaddr.js';
 import { dnsRecordIdentity } from '../core/dns/record-identity';
 import { parseRecordView } from '../core/dns/records';
 import { observedAnswer, queryFailureLabels } from '../core/dns/response-view';
@@ -100,6 +101,11 @@ export function LookupAnswers({
   return (
     <table className="lookup-answers">
       <caption className="visually-hidden">DNS answers by record type</caption>
+      <colgroup>
+        <col className="answer-type-column" />
+        <col />
+        <col className="answer-ttl-column" />
+      </colgroup>
       <thead>
         <tr>
           <th scope="col">Type</th>
@@ -129,7 +135,11 @@ export function LookupAnswers({
                       {r ? (
                         <>
                           <code className="technical-value" dir="ltr">
-                            {parseRecordView(r).text}
+                            {r.type === 'AAAA' &&
+                            typeof r.data === 'string' &&
+                            ipaddr.IPv6.isValid(r.data)
+                              ? ipaddr.IPv6.parse(r.data).toRFC5952String()
+                              : parseRecordView(r).text}
                           </code>
                           {otherOwner ? (
                             <small>

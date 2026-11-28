@@ -1,7 +1,7 @@
 import { layout } from './layout';
 import { MAX_GRAPH_NODES, MAX_GRAPH_LINKS, type EvidenceBundle } from './types';
 const scope = globalThis as unknown as {
-  onmessage: (event: MessageEvent<EvidenceBundle>) => void;
+  onmessage: (event: MessageEvent<EvidenceBundle | null>) => void;
   postMessage: (result: ReturnType<typeof layout>) => void;
 };
 scope.onmessage = (event) => {

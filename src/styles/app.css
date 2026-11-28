@@ -3497,11 +3497,32 @@ details {
 .lookup-answers thead th {
   color: var(--muted);
 }
-.lookup-answers :is(th, td):first-child {
-  width: clamp(3.7rem, 12%, 7rem);
+.lookup-answers .answer-type-column {
+  width: 4.2rem;
+}
+.lookup-answers .answer-ttl-column {
+  width: 5.4rem;
+}
+@media (max-width: 480px) {
+  .lookup-answers .answer-type-column {
+    width: 3.5rem;
+  }
+  .lookup-answers .answer-ttl-column {
+    width: 4rem;
+  }
+}
+.lookup-results .export-actions > details {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.lookup-results .section-heading {
+  gap: 0.4rem 0.8rem;
+}
+.lookup-results .lookup-source {
+  font-size: 0.85rem;
 }
 .lookup-answers :is(th, td):last-child {
-  width: clamp(4rem, 15%, 9rem);
   text-align: right;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;

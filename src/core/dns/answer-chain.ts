@@ -40,6 +40,7 @@ export function reachableAnswerRecords(
   questionName: string,
   answers: readonly DnsRecord[],
   type: string,
+  onAlias?: (target: string) => void,
 ): ReachableAnswerRecords {
   const code = dnsRecordTypeCode(type);
   const matchesType = (record: DnsRecord) =>
@@ -107,6 +108,7 @@ export function reachableAnswerRecords(
           `The DNS answer exceeds the ${String(MAX_ALIAS_RECORDS)}-alias safety limit.`,
         );
       aliases.push(...cnames);
+      onAlias?.(target);
       owner = target;
       continue;
     }
@@ -157,6 +159,7 @@ export function reachableAnswerRecords(
         `The DNS answer exceeds the ${String(MAX_ALIAS_RECORDS)}-alias safety limit.`,
       );
     aliases.push(...closest.map((candidate) => candidate.record));
+    onAlias?.(rewritten);
     owner = rewritten;
   }
 }

@@ -796,7 +796,7 @@ export function LookupPage() {
       </form>
 
       <div
-        className="run-status"
+        className={state === 'success' ? 'visually-hidden' : 'run-status'}
         role="status"
         aria-label="DNS lookup status"
         aria-live="polite"
@@ -813,9 +813,23 @@ export function LookupPage() {
         <section className="results lookup-results" aria-labelledby="lookup-results-title">
           <div className="section-heading">
             <div>
-              <h2 id="lookup-results-title" ref={resultHeading} tabIndex={-1}>
-                Lookup results for {completedRun.descriptor.submittedInput}
+              <h2
+                id="lookup-results-title"
+                ref={resultHeading}
+                tabIndex={-1}
+                aria-label={'Lookup results for ' + completedRun.descriptor.submittedInput}
+              >
+                <bdi dir="ltr">{completedRun.descriptor.submittedInput}</bdi>
               </h2>
+              <p className="lookup-source">
+                {completedRun.descriptor.resolverIds
+                  .map((id) => RESOLVERS[id].label)
+                  .join(' · ')}{' '}
+                ·{' '}
+                <time dateTime={completedRun.completedAt}>
+                  {new Date(completedRun.completedAt).toLocaleTimeString()}
+                </time>
+              </p>
             </div>
             <div className="export-actions">
               <button
@@ -850,12 +864,7 @@ export function LookupPage() {
               </details>
             </div>
           </div>
-          <p className="lookup-source">
-            {completedRun.descriptor.resolverIds.map((id) => RESOLVERS[id].label).join(' · ')} ·{' '}
-            <time dateTime={completedRun.completedAt}>
-              {new Date(completedRun.completedAt).toLocaleTimeString()}
-            </time>
-          </p>
+
           <LookupAnswers
             results={completedRun.results}
             compare={completedRun.descriptor.comparison}

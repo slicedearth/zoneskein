@@ -29,6 +29,7 @@
     "scripts/**/*.ts",
     "src/seo.ts",
     "src/test/ech-fixture.ts",
+    "src/test/root-dnskey-capture.ts",
     "tests/build/**/*.ts",
     "tests/e2e",
     "tests/functions/**/*.ts"

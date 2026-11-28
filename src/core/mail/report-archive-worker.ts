@@ -13,7 +13,7 @@ export type MailArchiveResponse =
   | { readonly ok: false; readonly error: string };
 
 const scope = globalThis as unknown as {
-  onmessage: ((event: MessageEvent<MailArchiveRequest>) => void) | null;
+  onmessage: ((event: MessageEvent<MailArchiveRequest | null>) => void) | null;
   postMessage(value: MailArchiveResponse, transfer: Transferable[]): void;
 };
 
@@ -27,7 +27,7 @@ scope.onmessage = (event) => {
     return;
   void parseArchive(event.data);
 };
-async function parseArchive(data: MailArchiveRequest) {
+async function parseArchive(data: MailArchiveRequest | null) {
   try {
     if (
       typeof data?.name !== 'string' ||

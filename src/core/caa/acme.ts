@@ -39,14 +39,14 @@ export async function checkDnsChallenge(
   for (;;) {
     txt = await ask(current, 'TXT');
     if (txt.error || txt.responseCode !== 'NOERROR') break;
-    const chain = reachableAnswerRecords(current, txt.answers, 'TXT');
+    const path: string[] = [];
+    const chain = reachableAnswerRecords(current, txt.answers, 'TXT', (target) =>
+      path.push(target),
+    );
     if (chain.error) throw new Error(chain.error);
     let next = current;
-    for (const alias of chain.aliases) {
-      if (alias.type !== 'CNAME' || typeof alias.data !== 'string') continue;
-      const validated = validateDnsName(alias.data);
-      if (!validated.ok) throw new Error('Invalid challenge alias.');
-      next = validated.value.ascii;
+    for (const target of path) {
+      next = target;
       if (seen.has(next) || hops.length >= 8)
         throw new Error('The challenge alias chain loops or is too long.');
       seen.add(next);

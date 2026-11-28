@@ -498,13 +498,78 @@ test('replays a known signed root capture without a DNS request', async ({ page 
   });
   await page.goto('/snapshots/');
   await page.getByText('Replay DNSSEC evidence offline', { exact: true }).click();
-  await page
-    .getByLabel('DNSSEC evidence JSON')
-    .setInputFiles({
-      name: 'root.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify({ ...ROOT_DNSKEY_CAPTURE, state: 'bogus' })),
-    });
+  await page.getByLabel('DNSSEC evidence JSON').setInputFiles({
+    name: 'root.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ ...ROOT_DNSKEY_CAPTURE, state: 'bogus' })),
+  });
   await expect(page.getByRole('heading', { name: '. · secure' })).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test('checks a changed RRset only after the explicit live action', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/dns-query')) requests.push(r.url());
+  });
+  await mockDns(page);
+  await page.goto('/diff/');
+  await page
+    .getByLabel('Current or earlier snapshot')
+    .fill('www.example.org. 300 IN A 192.0.2.1');
+  await page
+    .getByLabel('Proposed or later snapshot')
+    .fill('www.example.org. 300 IN A 192.0.2.25');
+  await page.getByRole('button', { name: 'Compare snapshots' }).click();
+  await page.getByText('Verify this change', { exact: true }).click();
+  await page.getByLabel('Check with').selectOption('google');
+  expect(requests).toEqual([]);
+  await page.getByRole('button', { name: 'Check published records' }).click();
+  await expect(page.getByLabel('Published observations')).toContainText('Intended state seen');
+  await expect(page.getByLabel('Published observations')).toContainText('192.0.2.25');
+});
+test('checks a wildcard DNS challenge without transmitting its expected TXT value', async ({
+  page,
+}) => {
+  const urls: string[] = [];
+  await mockDns(page);
+  page.on('request', (r) => {
+    if (r.url().includes('/dns-query')) urls.push(r.url());
+  });
+  await page.goto('/caa/');
+  await page.getByRole('button', { name: 'ACME DNS-01' }).click();
+  await page.getByLabel('Certificate domain').fill('*.example.org');
+  const value = 'a'.repeat(43);
+  await page.getByLabel('Expected TXT value (optional)').fill(value);
+  await page.getByRole('button', { name: 'Check DNS challenge' }).click();
+  await expect(page.getByRole('heading', { name: 'No challenge TXT returned' })).toBeVisible();
+  expect(urls.length).toBeGreaterThan(0);
+  for (const entry of urls) {
+    const url = new URL(entry);
+    expect(url.href).not.toContain(value);
+    const bytes = url.searchParams.get('dns');
+    if (bytes) expect(Buffer.from(bytes, 'base64url').includes(Buffer.from(value))).toBe(false);
+  }
+});
+test('compares pasted parent and child observations without contacting a nameserver', async ({
+  page,
+}) => {
+  const remote: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).hostname !== '127.0.0.1') remote.push(r.url());
+  });
+  await page.goto('/delegation/');
+  await page.getByRole('button', { name: 'Compare nameservers' }).click();
+  await page.getByLabel('Delegated zone').fill('example.org');
+  await page
+    .getByLabel('Parent referral and glue')
+    .fill('@ 300 IN NS ns\nns 300 IN A 192.0.2.1');
+  await page.getByLabel('Server or viewpoint').fill('ns.example.org');
+  await page
+    .getByLabel('Child NS, SOA and address records')
+    .fill(';; flags: aa;\n@ 60 IN NS ns\nns 60 IN A 192.0.2.2');
+  await page.getByRole('button', { name: 'Compare observations' }).click();
+  await expect(page.getByRole('heading', { name: 'Delegation comparison' })).toBeVisible();
+  await expect(page.getByText(/Glue for/)).toContainText('Differ');
+  expect(remote).toEqual([]);
 });
