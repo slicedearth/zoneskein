@@ -199,29 +199,35 @@ export function EvidenceGraph({ bundle }: { readonly bundle: EvidenceBundle }) {
               })}
             </g>
             <g className="evidence-nodes">
-              {graph.nodes.map((node) => (
-                <g
-                  aria-label={`${node.evidence.kind}: ${node.evidence.label}`}
-                  aria-pressed={selected?.id === node.id}
-                  className={`evidence-node evidence-node-${node.evidence.kind}${selected?.id === node.id ? ' is-selected' : ''}`}
-                  key={node.id}
-                  onClick={() => setSelectedId(node.id)}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return;
-                    event.preventDefault();
-                    setSelectedId(node.id);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  transform={`translate(${String(node.x)},${String(node.y)})`}
-                >
-                  <title>{node.evidence.label}</title>
-                  <circle r={nodeRadius(node.evidence)} />
-                  <text dy={nodeRadius(node.evidence) + 16} textAnchor="middle">
-                    {graphLabel(node.evidence)}
-                  </text>
-                </g>
-              ))}
+              {graph.nodes.map((node) => {
+                const label = graphLabel(node.evidence);
+                return (
+                  <g
+                    aria-label={`${node.evidence.kind}: ${label}`}
+                    aria-description={
+                      label === node.evidence.label ? undefined : node.evidence.label
+                    }
+                    aria-pressed={selected?.id === node.id}
+                    className={`evidence-node evidence-node-${node.evidence.kind}${selected?.id === node.id ? ' is-selected' : ''}`}
+                    key={node.id}
+                    onClick={() => setSelectedId(node.id)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      setSelectedId(node.id);
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    transform={`translate(${String(node.x)},${String(node.y)})`}
+                  >
+                    <title>{node.evidence.label}</title>
+                    <circle r={nodeRadius(node.evidence)} />
+                    <text dy={nodeRadius(node.evidence) + 16} textAnchor="middle">
+                      {label}
+                    </text>
+                  </g>
+                );
+              })}
             </g>
           </g>
         </svg>

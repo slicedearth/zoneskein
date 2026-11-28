@@ -437,6 +437,11 @@ test('a populated evidence graph remains accessible and reflows at target widths
   await expect(page.getByText(/nodes and .* relationships mapped/u)).toBeVisible();
 
   const graph = page.locator('svg.evidence-graph');
+  const txtNode = graph.getByRole('button', { name: /^record: TXT/u }).first();
+  const printed = await txtNode.locator('text').textContent();
+  expect(printed).toContain('…');
+  await expect(txtNode).toHaveAccessibleName(`record: ${printed ?? ''}`);
+  await expect(txtNode).toHaveAccessibleDescription(/site-verification=.*end/u);
   const firstNode = graph.getByRole('button').first();
   await firstNode.focus();
   await page.keyboard.press('Enter');

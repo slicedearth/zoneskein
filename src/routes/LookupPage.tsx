@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CopyButton } from '../components/CopyButton';
 import { LookupAnswers, type LookupObservation } from '../components/LookupAnswers';
@@ -291,10 +291,6 @@ function exportText(
   return markdownExport(run);
 }
 
-function resultSummary(response: DnsResponse): string {
-  return response.resolver.label + ', ' + observedAnswer(response).label;
-}
-
 function ResultPanel({
   collapsedByDefault,
   result,
@@ -302,6 +298,7 @@ function ResultPanel({
   readonly collapsedByDefault: boolean;
   readonly result: QueryResult;
 }) {
+  const summaryId = useId();
   const resolver = RESOLVERS[result.resolverId];
   const [expanded, setExpanded] = useState(
     () =>
@@ -333,9 +330,12 @@ function ResultPanel({
       open={expanded}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
-      <summary className="result-summary" aria-label={resultSummary(response)}>
-        <strong>{response.resolver.label}</strong>
-        <span>{observedAnswer(response).label}</span>
+      <summary
+        className="result-summary"
+        aria-labelledby={`${summaryId}-resolver ${summaryId}-outcome`}
+      >
+        <strong id={`${summaryId}-resolver`}>{response.resolver.label}</strong>{' '}
+        <span id={`${summaryId}-outcome`}>{observedAnswer(response).label}</span>
       </summary>
       {expanded ? (
         <>

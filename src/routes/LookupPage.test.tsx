@@ -164,7 +164,7 @@ describe('DNS record explorer', () => {
     ).toBeVisible();
     expect(screen.queryByText('NOERROR')).not.toBeInTheDocument();
     await openDetails('Response details');
-    expect(screen.getByLabelText(/Google Public DNS, 1 address/iu)).toBeVisible();
+    expect(screen.getByLabelText(/Google Public DNS 1 address/iu)).toBeVisible();
     expect(
       screen.getByRole('region', { name: /Google Public DNS A answer records table/iu }),
     ).toBeVisible();
@@ -248,7 +248,7 @@ describe('DNS record explorer', () => {
     );
     expect(screen.getByText('192.0.2.25')).toBeVisible();
     await openDetails('Response details');
-    const successSummary = screen.getByLabelText(/Google Public DNS, 1 address/iu);
+    const successSummary = screen.getByLabelText(/Google Public DNS 1 address/iu);
     expect(successSummary).toBeVisible();
     expect(successSummary.closest('details')).not.toHaveAttribute('open');
     expect(
@@ -369,7 +369,7 @@ describe('DNS record explorer', () => {
       '/api/doh/quad9',
     ]);
     await openDetails('Response details');
-    expect(screen.getByLabelText(/Quad9 \(compatibility mode\), 1 address/iu)).toBeVisible();
+    expect(screen.getByLabelText(/Quad9 \(compatibility mode\) 1 address/iu)).toBeVisible();
 
     await openDetails('Export');
     await user.click(screen.getByRole('button', { name: 'Copy JSON evidence' }));
