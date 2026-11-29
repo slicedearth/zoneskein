@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyButton } from '../components/CopyButton';
 import { EvidenceGraph } from '../components/EvidenceGraph';
 import { StatusBadge } from '../components/StatusBadge';
+import { DelegationConsistency } from '../components/DelegationConsistency';
 import { ToolIntro } from '../components/ToolIntro';
 import { validateDnsName } from '../core/dns/names';
 import { useDomainThread } from '../core/domain-thread';
@@ -46,7 +47,7 @@ const LOCATIONS = [
   ['Africa', 'Africa'],
 ] as const;
 
-type Mode = 'trace' | 'authority' | 'lifecycle';
+type Mode = 'trace' | 'authority' | 'lifecycle' | 'consistency';
 
 function tone(value: LifecycleFindingTone): 'pass' | 'information' | 'warning' | 'error' {
   return value;
@@ -432,12 +433,8 @@ export function DelegationPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="Delegation lab"
-        title="Inspect the hand-offs, not just the destination."
-      >
-        Trace the public delegation path from bounded external vantage points, check one
-        intended authority directly, or rehearse a DNSSEC rollover entirely in your browser.
+      <ToolIntro title="Delegation Lab">
+        Trace a delegation, check a nameserver or rehearse a DNSSEC rollover.
       </ToolIntro>
       <div className="mode-tabs" role="group" aria-label="Delegation Lab mode">
         <button
@@ -470,8 +467,20 @@ export function DelegationPage() {
         >
           DNSSEC lifecycle
         </button>
+        <button
+          type="button"
+          aria-pressed={mode === 'consistency'}
+          onClick={() => {
+            clearResult();
+            setMode('consistency');
+          }}
+        >
+          Compare nameservers
+        </button>
       </div>
-      {mode === 'lifecycle' ? (
+      {mode === 'consistency' ? (
+        <DelegationConsistency />
+      ) : mode === 'lifecycle' ? (
         <form
           className="workbench-form zone-form"
           onSubmit={(event) => void analyseLifecycle(event)}
@@ -644,10 +653,7 @@ export function DelegationPage() {
             Send this public DNS target directly to Globalping
           </label>
           <p className="detail-note field-wide">
-            Globalping receives the target and your ordinary connection metadata, selects public
-            probes, and temporarily stores measurement results under its own terms. ZoneSkein
-            sends no cookie, credentials or account token. The local interface permits at most
-            three probes per run and six runs per browser hour.
+            Globalping sees your target and IP address and stores the results.
           </p>
           {error === '' ? null : (
             <p className="form-error" role="alert">

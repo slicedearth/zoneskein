@@ -26,7 +26,7 @@ Start with a name, then follow the strands through live answers, trust chains, m
 
 ### Inspect what DNS is saying
 
-- **Record explorer:** query A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV, PTR, DS, DNSKEY, RRSIG, NSEC, NSEC3, TLSA, ZONEMD, HTTPS, and SVCB records. Compare fixed Google Public DNS, Cloudflare 1.1.1.1, and Quad9 resolvers side by side, then export plain, BIND, JSON, or Markdown evidence.
+- **Record explorer:** see addresses, mail exchanges and other answers in one table. Use **Common names** to prepare a web, mail, DMARC or DKIM lookup from a registered domain. Switch shortcuts or restore your original query before choosing **Inspect records**. Matching answers share a row; differences show which resolver saw what. Open response details for exact DNS codes and exports for the full evidence.
 - **Exact resolver evidence:** inspect DNS message sizes, EDNS Extended DNS Error explanations, RFC 2308 negative-cache TTLs, normalised record fields, and PTR conversion. Queries use RFC 8484 wire-format DNS-over-HTTPS, zero-prefix EDNS Client Subnet signalling, and RFC 8467 padding to a 128-octet block.
 - **Skein Map:** turn ten bounded record questions into an interactive D3 evidence graph with keyboard-accessible tables, resolver provenance, capture times, TTLs, named dependencies, and explicit loose ends. Comparison mode separates answer, response-code, TTL, authenticated-data, extended-error, unavailable, and incomplete differences across the three resolvers without claiming which observation is correct.
 - **Delegation Lab:** trace a name or test intended authoritative servers from up to three explicitly requested external vantage points. The browser talks directly to one fixed measurement API after consent, applies a six-run-per-hour local limit, and keeps every result point-in-time and source-labelled. A separate local lifecycle model checks DNSKEY, DS, CDS, and CDNSKEY material, recognises standard deletion signals, structurally interprets CSYNC and DSYNC records, and explains common rollover stages.
@@ -35,9 +35,15 @@ Start with a name, then follow the strands through live answers, trust chains, m
 - **SPF analysis:** parse policies with an ordered lexer, map recursive `include` and `redirect` dependencies, expand A and MX paths, detect cycles, and account for the ten-term and void-lookup limits. Guarded point-in-time snapshots retain provenance.
 - **Sender-context SPF evaluation:** test a supplied SMTP client IP, MAIL FROM identity, HELO/EHLO domain, and optional receiver name with ordered mechanism evaluation, bounded macro expansion and DNS work, publisher explanations, and a replayable evidence trace.
 - **Mail and issuance policy:** trace RFC 9989 DMARC DNS Tree Walk discovery, conditional identifier alignment, and RFC 9990 or RFC 9991 external-reporting authorisation. Inspect DKIM selector keys, verify bounded RSA-SHA256 or Ed25519-SHA256 signatures from pasted text or byte-preserving `.eml` files, and analyse or author inherited CAA policy for web, wildcard, and S/MIME issuance.
-- **Mail Lab:** open bounded DMARC aggregate and TLS report files locally from XML, JSON, gzip, or ZIP; inspect and author MTA-STS and TLS reporting policy; match a supplied certificate against TLSA associations; and review BIMI or ARC structure without treating structural checks as cryptographic verification.
+- **Mail Lab:** identical raw and archived reports count once; conflicting versions are kept out of the totals. Open bounded DMARC aggregate and TLS report files locally from XML, JSON, gzip, or ZIP; inspect and author MTA-STS and TLS reporting policy; match a supplied certificate against TLSA associations; and review BIMI or ARC structure without treating structural checks as cryptographic verification.
+
+- **Certificate challenges:** check the public DNS-01 TXT value, aliases, enclosing nameservers and applicable CAA policy for a name or wildcard.
+- **Offline DNSSEC replay:** open an exported packet bundle in DNSSEC or Snapshots to recheck its evidence at the stated capture time against the locally bundled anchors.
 
 ### Prepare the next change
+
+- **Verify a change:** run a fresh resolver check for a changed record set without publishing anything. Compare actual values with the previous and intended records; TTLs are reported separately.
+- **Compare nameservers:** paste parent and child observations in Delegation Lab to compare NS, in-zone glue, authority flags and SOA serials without sending a query.
 
 - **Zone linting:** recover common records, directives, inherited owners, multiline records, and TXT chunks from BIND-style snippets, then report syntax and cross-record conflicts without pretending the practical parser is a complete name-server implementation.
 - **ZONEMD:** verify a complete zone or generate SHA-384 and SHA-512 records with an in-house, escape- and origin-aware canonical DNS encoder, semantic numeric-type handling, standard duplicate and exclusion rules, and published interoperability vectors.

@@ -1,4 +1,5 @@
-import { MAIL_REPORT_ARCHIVE_LIMITS, type MailReportPayload } from './report-archive';
+import { MAIL_REPORT_ARCHIVE_LIMITS } from './report-archive';
+import type { ParsedReport } from './report-groups';
 import type { MailArchiveRequest, MailArchiveResponse } from './report-archive-worker';
 
 export const MAIL_ARCHIVE_DEADLINE_MS = 60_000;
@@ -8,7 +9,7 @@ export function extractMailReportPayloadsAsync(
   name: string,
   source: Uint8Array,
   options: { readonly signal: AbortSignal; readonly expandedOctets?: number },
-): Promise<readonly MailReportPayload[]> {
+): Promise<readonly ParsedReport[]> {
   return new Promise((resolve, reject) => {
     const { signal } = options;
     if (signal.aborted) {

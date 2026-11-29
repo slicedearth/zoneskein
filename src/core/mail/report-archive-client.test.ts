@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe('local archive worker lifecycle', () => {
-  it('terminates and clears the deadline after receiving transferable payloads', async () => {
+  it('terminates and clears the deadline after receiving parsed reports', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('Worker', LocalWorker);
     const bytes = new Uint8Array([1, 2]);
@@ -39,12 +39,24 @@ describe('local archive worker lifecycle', () => {
       source: bytes,
       expandedOctets: 100,
     });
+    const report = {
+      kind: 'tls' as const,
+      name: 'report.json',
+      digest: 'a'.repeat(64),
+      octets: 2,
+      report: {
+        organisation: 'Example',
+        reportId: '1',
+        summary: { failed: 0, successful: 0 },
+        policies: [],
+      },
+    };
     worker?.onmessage?.(
       new MessageEvent('message', {
-        data: { ok: true, payloads: [{ name: 'report.xml', bytes }] },
+        data: { ok: true, payloads: [report] },
       }),
     );
-    await expect(result).resolves.toEqual([{ name: 'report.xml', bytes }]);
+    await expect(result).resolves.toEqual([report]);
     expect(worker?.terminate).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
   });

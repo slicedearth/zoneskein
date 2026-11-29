@@ -28,7 +28,7 @@ describe('DnssecPage', () => {
     ).not.toBeInTheDocument();
     const resolver = screen.getByLabelText('Resolver transport');
     fireEvent.change(resolver, { target: { value: 'quad9' } });
-    const note = screen.getByText(/compatibility mode lets Netlify observe the DNS question/iu);
+    const note = screen.getByText(/Quad9 queries go via Netlify/iu);
     expect(note).toHaveAttribute('id', 'dnssec-resolver-note');
     expect(resolver).toHaveAttribute('aria-describedby', 'dnssec-resolver-note');
 

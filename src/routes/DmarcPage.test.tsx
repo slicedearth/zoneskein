@@ -179,7 +179,7 @@ describe('DmarcPage', () => {
     const resolver = screen.getByLabelText('Resolver');
     await user.selectOptions(resolver, 'quad9');
 
-    const note = screen.getByText(/compatibility mode lets Netlify observe the DNS question/iu);
+    const note = screen.getByText(/Quad9 queries go via Netlify/iu);
     expect(note).toHaveAttribute('id', 'dmarc-resolver-note');
     expect(resolver).toHaveAttribute('aria-describedby', 'dmarc-resolver-note');
   });

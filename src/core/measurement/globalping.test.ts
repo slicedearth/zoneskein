@@ -189,6 +189,12 @@ describe('Globalping measurement client', () => {
     const result = await pending;
     expect(result.results[0]?.hops[0]?.answers[0]?.value).toBe('a.gtld-servers.net.');
     expect(fetcher).toHaveBeenCalledTimes(2);
+    for (const [, options] of fetcher.mock.calls)
+      expect(options).toMatchObject({
+        redirect: 'error',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
   });
 
   it('rejects an unrecognised measurement lifecycle state', async () => {

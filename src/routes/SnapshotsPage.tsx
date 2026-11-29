@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { CopyButton } from '../components/CopyButton';
 import { StatusBadge } from '../components/StatusBadge';
+import { DnssecReplay } from '../components/DnssecReplay';
 import { ToolIntro } from '../components/ToolIntro';
 import {
   deleteSnapshot,
@@ -176,13 +177,8 @@ export function SnapshotsPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="Local snapshot vault"
-        title="Keep only the evidence you mean to keep."
-      >
-        Persistent storage is off by default. After you opt in, manual saves stay in IndexedDB
-        on this browser. ZoneSkein never uploads them to an application backend.
-      </ToolIntro>
+      <ToolIntro title="Snapshots">Save results in this browser when you choose.</ToolIntro>
+      <DnssecReplay />
       <article className="storage-control">
         <div>
           <StatusBadge tone={enabled ? 'pass' : erasurePending ? 'warning' : 'unknown'}>

@@ -50,7 +50,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1',
+    command:
+      process.env['ZONESKEIN_E2E_PREBUILT'] === '1'
+        ? 'npm run preview -- --host 127.0.0.1'
+        : 'npm run build && npm run preview -- --host 127.0.0.1',
     reuseExistingServer: !isCI,
     timeout: 120_000,
     url: 'http://127.0.0.1:4173',

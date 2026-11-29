@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { MailAuthenticationEvidence } from './core/mail/evidence';
 import type { ActiveChangeWorkspace, ChangeWorkspace } from './core/project';
@@ -114,44 +114,87 @@ function normalisePath(path: string): string {
   return path.replace(/^\/+|\/+$/g, '');
 }
 
-const tools = [
+const toolGroups = [
   {
-    path: 'dnssec/',
-    label: 'Trace DNSSEC trust',
-    description: 'Follow the chain from root trust to the answer.',
+    id: 'inspect',
+    heading: 'Inspect live DNS',
+    links: inspectLinks,
+    featured: [
+      {
+        path: 'dnssec/',
+        label: 'Trace DNSSEC trust',
+        description: 'Check a signed answer against the chain of trust.',
+        colour: 'coral',
+      },
+      {
+        path: 'spf/',
+        label: 'Unwind SPF',
+        description: 'See which servers can send mail for a domain.',
+        colour: 'mango',
+      },
+    ],
   },
   {
-    path: 'spf/',
-    label: 'Unwind SPF',
-    description: 'Map includes, redirects, and sender paths before receivers do.',
-  },
-  {
-    path: 'zone-lint/',
-    label: 'Tidy a zone snippet',
-    description: 'Catch loose records before they reach production.',
-  },
-  {
-    path: 'diff/',
-    label: 'Rehearse a DNS change',
-    description: 'See what moves, what might snag, and how to roll back.',
+    id: 'prepare',
+    heading: 'Prepare a change',
+    links: [...prepareLinks, directLinks[0]],
+    featured: [
+      {
+        path: 'zone-lint/',
+        label: 'Tidy a zone snippet',
+        description: 'Find mistakes and the lines they’re on.',
+        colour: 'mint',
+      },
+      {
+        path: 'diff/',
+        label: 'Rehearse a DNS change',
+        description: 'Compare records and check what needs rolling back.',
+        colour: 'sky',
+      },
+    ],
   },
 ] as const;
 
+const lightScheme = '(prefers-color-scheme: light)';
+const compactHeaderQuery = '(max-width: 720px)';
+
+function matchesMedia(query: string): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+}
+
+function subscribeMedia(query: string, onChange: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => undefined;
+  const media = window.matchMedia(query);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+const systemTheme = (): Theme => (matchesMedia(lightScheme) ? 'light' : 'dark');
+const subscribeTheme = (onChange: () => void) => subscribeMedia(lightScheme, onChange);
+const compactHeaderMatches = () => matchesMedia(compactHeaderQuery);
+const subscribeCompactHeader = (onChange: () => void) =>
+  subscribeMedia(compactHeaderQuery, onChange);
+
+function closeNavigation(navigation: HTMLElement | null): void {
+  navigation?.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((group) => {
+    group.open = false;
+  });
+}
+
 export function App() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: light)').matches
-      ? 'light'
-      : 'dark',
-  );
+  const preferredTheme = useSyncExternalStore(subscribeTheme, systemTheme);
+  const compactHeader = useSyncExternalStore(subscribeCompactHeader, compactHeaderMatches);
+  const [chosenTheme, setChosenTheme] = useState<Theme | null>(null);
+  const theme = chosenTheme ?? preferredTheme;
   const [route, setRoute] = useState(() => applicationPath());
-  const [openNavGroups, setOpenNavGroups] = useState({ inspect: false, prepare: false });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState<ActiveChangeWorkspace | null>(null);
   const [changeLabInput, setChangeLabInput] = useState<ChangeLabInput | undefined>();
   const [mailAuthenticationEvidence, setMailAuthenticationEvidence] =
     useState<MailAuthenticationEvidence | null>(null);
   const workspaceRef = useRef<ActiveChangeWorkspace | null>(null);
-  const navigationRef = useRef<HTMLElement | null>(null);
+  const navigationRef = useRef<HTMLDivElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset['theme'] = theme;
@@ -168,7 +211,8 @@ export function App() {
     const updateRoute = () => {
       const nextRoute = applicationPath();
       setRoute(nextRoute);
-      setOpenNavGroups({ inspect: false, prepare: false });
+      closeNavigation(navigationRef.current);
+      setMobileMenuOpen(false);
       queueMicrotask(() => document.querySelector<HTMLElement>('#main-content')?.focus());
     };
     window.addEventListener('popstate', updateRoute);
@@ -181,8 +225,10 @@ export function App() {
         navigationRef.current !== null &&
         event.target instanceof Node &&
         !navigationRef.current.contains(event.target)
-      )
-        setOpenNavGroups({ inspect: false, prepare: false });
+      ) {
+        closeNavigation(navigationRef.current);
+        setMobileMenuOpen(false);
+      }
     };
     document.addEventListener('pointerdown', closeOutside);
     return () => document.removeEventListener('pointerdown', closeOutside);
@@ -192,7 +238,8 @@ export function App() {
     window.history.pushState(null, '', href(path));
     const nextRoute = normalisePath(path);
     setRoute(nextRoute);
-    setOpenNavGroups({ inspect: false, prepare: false });
+    closeNavigation(navigationRef.current);
+    setMobileMenuOpen(false);
     queueMicrotask(() => document.querySelector<HTMLElement>('#main-content')?.focus());
   }
 
@@ -246,6 +293,21 @@ export function App() {
     openRoute('dmarc/');
   }
 
+  const themeToggle = (
+    <button
+      className="theme-toggle"
+      key="theme-toggle"
+      type="button"
+      onClick={() => setChosenTheme(theme === 'dark' ? 'light' : 'dark')}
+      aria-describedby="theme-toggle-description"
+      title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+    >
+      <span className="theme-toggle-label">Theme:</span>{' '}
+      <strong>{theme === 'dark' ? 'Dark' : 'Light'}</strong>
+      <span className={`theme-toggle-symbol theme-toggle-symbol-${theme}`} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -261,101 +323,111 @@ export function App() {
             <span>Skein</span>
           </span>
         </a>
-        <nav
-          className="primary-nav"
-          aria-label="Primary navigation"
+        {compactHeader ? themeToggle : null}
+        <div
+          className="site-navigation"
           ref={navigationRef}
+          onBlur={(event) => {
+            if (
+              event.relatedTarget instanceof Node &&
+              !event.currentTarget.contains(event.relatedTarget)
+            ) {
+              closeNavigation(event.currentTarget);
+              setMobileMenuOpen(false);
+            }
+          }}
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
             const summary = event.currentTarget.querySelector<HTMLElement>(
               '.nav-group[open] > summary',
             );
-            if (summary === null) return;
-            event.preventDefault();
-            setOpenNavGroups({ inspect: false, prepare: false });
-            queueMicrotask(() => summary.focus());
+            if (summary !== null) {
+              event.preventDefault();
+              closeNavigation(event.currentTarget);
+              summary.focus();
+            } else if (mobileMenuOpen) {
+              event.preventDefault();
+              setMobileMenuOpen(false);
+              menuButtonRef.current?.focus();
+            }
           }}
         >
-          <details
-            className="nav-group"
-            onToggle={(event) => {
-              const open = event.currentTarget.open;
-              setOpenNavGroups((current) => ({
-                ...current,
-                inspect: open,
-                prepare: open ? false : current.prepare,
-              }));
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label="Menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="primary-navigation"
+            ref={menuButtonRef}
+            onClick={() => {
+              if (mobileMenuOpen) closeNavigation(navigationRef.current);
+              setMobileMenuOpen(!mobileMenuOpen);
             }}
-            open={openNavGroups.inspect}
           >
-            <summary>Inspect</summary>
-            <div className="nav-group-links">
-              {inspectLinks.map((link) => (
-                <a
-                  aria-current={normalisePath(link.path) === route ? 'page' : undefined}
-                  href={href(link.path)}
-                  key={link.path}
-                >
-                  {link.label}
-                </a>
-              ))}
-            </div>
-          </details>
-          <details
-            className="nav-group"
-            onToggle={(event) => {
-              const open = event.currentTarget.open;
-              setOpenNavGroups((current) => ({
-                ...current,
-                inspect: open ? false : current.inspect,
-                prepare: open,
-              }));
-            }}
-            open={openNavGroups.prepare}
+            <svg viewBox="0 0 26 22" width="26" height="22" fill="none" aria-hidden="true">
+              {mobileMenuOpen ? (
+                <path d="m6 4 14 14M20 4 6 18" />
+              ) : (
+                <g className="menu-strands">
+                  <path d="M3 5c6-4 12 4 20 0" />
+                  <path d="M3 11c6 4 13-4 20 0" />
+                  <path d="M3 17c6-4 12 4 20 0" />
+                </g>
+              )}
+            </svg>
+          </button>
+          <nav
+            aria-label="Primary navigation"
+            className="primary-nav"
+            data-menu-open={mobileMenuOpen}
+            id="primary-navigation"
           >
-            <summary>Prepare</summary>
-            <div className="nav-group-links">
-              {prepareLinks.map((link) => (
-                <a
-                  aria-current={normalisePath(link.path) === route ? 'page' : undefined}
-                  href={href(link.path)}
-                  key={link.path}
-                >
-                  {link.label}
-                </a>
-              ))}
-            </div>
-          </details>
-          {directLinks.map((link) => (
-            <a
-              aria-current={normalisePath(link.path) === route ? 'page' : undefined}
-              href={href(link.path)}
-              key={link.path}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+            <details className="nav-group" name="primary-navigation">
+              <summary>Inspect</summary>
+              <div className="nav-group-links">
+                {inspectLinks.map((link) => (
+                  <a
+                    aria-current={normalisePath(link.path) === route ? 'page' : undefined}
+                    href={href(link.path)}
+                    key={link.path}
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            </details>
+            <details className="nav-group" name="primary-navigation">
+              <summary>Prepare</summary>
+              <div className="nav-group-links">
+                {prepareLinks.map((link) => (
+                  <a
+                    aria-current={normalisePath(link.path) === route ? 'page' : undefined}
+                    href={href(link.path)}
+                    key={link.path}
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            </details>
+            {directLinks.map((link) => (
+              <a
+                aria-current={normalisePath(link.path) === route ? 'page' : undefined}
+                href={href(link.path)}
+                key={link.path}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </div>
         <span id="theme-toggle-description" className="visually-hidden">
           Switch to {theme === 'dark' ? 'light' : 'dark'} theme
         </span>
-        <button
-          className="theme-toggle"
-          type="button"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-describedby="theme-toggle-description"
-          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-        >
-          <span className="theme-toggle-label">Theme:</span>{' '}
-          <strong>{theme === 'dark' ? 'Dark' : 'Light'}</strong>
-          <span
-            className={`theme-toggle-symbol theme-toggle-symbol-${theme}`}
-            aria-hidden="true"
-          />
-        </button>
+        {compactHeader ? null : themeToggle}
       </header>
 
-      <main id="main-content" tabIndex={-1}>
+      <main className={route === '' ? 'home-main' : undefined} id="main-content" tabIndex={-1}>
         <Suspense
           fallback={
             <section className="page-intro" aria-live="polite">
@@ -427,72 +499,103 @@ export function App() {
           ) : route === 'lookup' ? (
             <LookupPage />
           ) : route === '' ? (
-            <section className="hero" aria-labelledby="home-title">
-              <div className="hero-copy">
-                <p className="eyebrow">DNS, without the knots</p>
-                <h1 id="home-title">Untangle DNS.</h1>
-                <p className="lede">
-                  Start with a name, then follow every strand through live answers, policy
-                  dependencies, and change plans. Leave with evidence you can inspect, explain,
-                  and carry forward.
-                </p>
-                <div className="hero-actions" aria-label="Get started">
-                  <a className="primary-button" href={href('lookup/')}>
-                    Trace a DNS name
-                  </a>
-                  <a className="quiet-link" href={href('about/')}>
-                    Tour the workbench
-                  </a>
+            <>
+              <section className="hero" aria-labelledby="home-title">
+                <div className="hero-copy">
+                  <p className="eyebrow">DNS, without the knots</p>
+                  <h1 id="home-title">Untangle DNS.</h1>
+                  <p className="lede">
+                    Start with a name. See what it publishes, whether it’s signed, and what a
+                    change would do.
+                  </p>
+                  <div className="hero-actions">
+                    <a className="primary-button" href={href('lookup/')}>
+                      Trace a DNS name
+                    </a>
+                    <a className="quiet-link" href={href('about/')}>
+                      Tour the workbench
+                    </a>
+                  </div>
                 </div>
-              </div>
-              <div className="skein-board" aria-hidden="true">
-                <span className="board-label">Messy in.</span>
-                <div className="strand-field">
-                  <span className="strand strand-coral" />
-                  <span className="strand strand-mango" />
-                  <span className="strand strand-mint" />
-                  <span className="strand strand-sky" />
+                <figure className="skein-board" aria-labelledby="sample-records-title">
+                  <figcaption className="specimen-heading" id="sample-records-title">
+                    <span>Example records</span> <code>example.org.</code>
+                  </figcaption>
+                  <img
+                    className="strand-field"
+                    src={href('skein.svg')}
+                    alt=""
+                    width="420"
+                    height="178"
+                  />
+                  <dl className="record-stack">
+                    <div>
+                      <dt>A</dt>
+                      <dd>
+                        <code>192.0.2.42</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>MX</dt>
+                      <dd>
+                        <code>10 mail.example.org.</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>TXT</dt>
+                      <dd>
+                        <code>v=spf1 mx -all</code>
+                      </dd>
+                    </div>
+                  </dl>
+                </figure>
+              </section>
+              <section className="home-tools" aria-labelledby="home-tools-title">
+                <h2 id="home-tools-title">Pick up a thread</h2>
+                <div className="tool-groups">
+                  {toolGroups.map((group) => (
+                    <section
+                      className="tool-group"
+                      aria-labelledby={`home-${group.id}-title`}
+                      key={group.id}
+                    >
+                      <h3 id={`home-${group.id}-title`}>{group.heading}</h3>
+                      <ul className="tool-links">
+                        {group.featured.map((tool) => (
+                          <li key={tool.path}>
+                            <a
+                              className={`tool-ticket ticket-${tool.colour}`}
+                              href={href(tool.path)}
+                            >
+                              <span className="ticket-copy">
+                                <strong>{tool.label}</strong>{' '}
+                                <span className="tool-description">{tool.description}</span>
+                              </span>
+                              <span className="tool-arrow" aria-hidden="true">
+                                →
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                      <ul className="secondary-tools">
+                        {group.links
+                          .filter(
+                            (link) =>
+                              link.path !== 'lookup/' &&
+                              !group.featured.some((tool) => tool.path === link.path),
+                          )
+                          .map((link) => (
+                            <li key={link.path}>
+                              <a href={href(link.path)}>{link.label}</a>
+                            </li>
+                          ))}
+                      </ul>
+                    </section>
+                  ))}
                 </div>
-                <div className="record-stack">
-                  <span>
-                    <b>A</b>
-                    <code>192.0.2.42</code>
-                  </span>
-                  <span>
-                    <b>MX</b>
-                    <code>mail.example</code>
-                  </span>
-                  <span>
-                    <b>TXT</b>
-                    <code>v=spf1…</code>
-                  </span>
-                </div>
-                <span className="board-label board-label-end">Evidence out.</span>
-              </div>
-              <div className="tool-links" aria-label="Primary tools">
-                {tools.map((tool, index) => (
-                  <a href={href(tool.path)} key={tool.path}>
-                    <span className="tool-number">Strand 0{index + 1}</span>
-                    <strong>{tool.label}</strong>
-                    <span className="tool-description">{tool.description}</span>
-                    <span className="tool-arrow" aria-hidden="true">
-                      ↗
-                    </span>
-                  </a>
-                ))}
-              </div>
-              <div className="secondary-tools" aria-label="Additional tools">
-                <span>Pick up another thread</span>
-                <a href={href('lookup/')}>Record explorer</a>
-                <a href={href('map/')}>Skein Map</a>
-                <a href={href('studio/')}>Record Studio</a>
-                <a href={href('workspace/')}>Change Workspace</a>
-                <a href={href('dmarc/')}>DMARC</a>
-                <a href={href('dkim/')}>DKIM</a>
-                <a href={href('caa/')}>CAA</a>
-                <a href={href('snapshots/')}>Local snapshots</a>
-              </div>
-            </section>
+              </section>
+            </>
           ) : (
             <section className="page-intro" aria-labelledby="route-title">
               <p className="eyebrow">ZoneSkein</p>
@@ -507,7 +610,6 @@ export function App() {
       </main>
 
       <footer>
-        <p>Follow the evidence, mind the loose ends, and publish only when you’re ready.</p>
         <div>
           <a href={href('privacy/')}>Privacy</a>
           <a href={href('source/')}>Source</a>

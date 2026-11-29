@@ -362,7 +362,7 @@ export async function runGlobalpingDns(
   );
   const boundedFetch: typeof fetch = (input, init) => {
     if (controller.signal.aborted) return Promise.reject(abortReason(controller.signal));
-    const pending = fetcher(input, init);
+    const pending = fetcher(input, { ...init, redirect: 'error' });
     // A test transport or late headers may resolve after cancellation; release its body too.
     void pending.then(
       (response) => {

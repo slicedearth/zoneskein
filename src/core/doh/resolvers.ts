@@ -46,8 +46,6 @@ export const RESOLVERS: Readonly<Record<ResolverId, ResolverDefinition>> = {
       upstreamLabel: 'Quad9',
       upstreamPrivacyUrl: 'https://quad9.net/privacy/policy/',
     },
-    selectionNote:
-      'Compatibility mode sends the DNS question and connection metadata to Netlify before the fixed Quad9 upstream. Results identify when this automatic fallback was used.',
     transportNote: 'The ZoneSkein compatibility relay could not return a valid Quad9 response.',
   },
 };
@@ -61,8 +59,7 @@ export function resolverOptionLabel(id: SelectableResolverId): string {
 }
 
 export function resolverSelectionNote(id: SelectableResolverId): string | undefined {
-  if (id !== 'quad9') return RESOLVERS[id].selectionNote ?? RESOLVERS[id].transportNote;
-  return 'Quad9 starts with direct browser DNS-over-HTTPS, which requires an end-to-end HTTP/2 or HTTP/3 DNS-over-HTTPS path. A browser, VPN, or inspection proxy that downgrades it to HTTP/1.1 can make the direct path unavailable. If the first direct request has a qualifying transport, timeout, or HTTP failure, this run switches once to the same-origin compatibility relay. Results always identify the path used; compatibility mode lets Netlify observe the DNS question and connection metadata.';
+  return id === 'quad9' ? 'If needed, Quad9 queries go via Netlify.' : undefined;
 }
 
 export function createDnsResolver(

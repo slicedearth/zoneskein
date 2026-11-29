@@ -51,6 +51,14 @@ function txtAnswerResponse(value: string, name = 'markdown-lookup.example.'): Re
   });
 }
 
+async function openDetails(label: string) {
+  const summary = await screen.findByText(label, { selector: 'summary', exact: true });
+  if (summary.closest('details')?.open) return;
+  await userEvent.click(summary);
+  if (label === 'Export') await screen.findByRole('button', { name: 'Copy JSON evidence' });
+  else await waitFor(() => expect(document.querySelector('.lookup-result')).not.toBeNull());
+}
+
 describe('DNS record explorer', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -63,6 +71,7 @@ describe('DNS record explorer', () => {
     const user = userEvent.setup();
     render(<LookupPage />);
 
+    await user.click(screen.getByText('More types'));
     await user.click(screen.getByRole('checkbox', { name: 'PTR' }));
     expect(screen.getByRole('checkbox', { name: 'PTR' })).toBeChecked();
 
@@ -79,17 +88,13 @@ describe('DNS record explorer', () => {
       if (['A', 'AAAA', 'MX', 'TXT'].includes(type)) expect(checkbox).toBeChecked();
       else expect(checkbox).not.toBeChecked();
     }
-    expect(
-      screen.getByText(
-        new RegExp(`all ${String(DNS_RECORD_TYPES.length - 1)} forward record types`, 'iu'),
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(/PTR looks up an IP address/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Clear query and results' })).toBeVisible();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('explains the Quad9 transport requirement before a query is sent', async () => {
+  it('only names the additional recipient when Quad9 is used', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
@@ -98,10 +103,157 @@ describe('DNS record explorer', () => {
     await user.selectOptions(screen.getByLabelText('Resolver'), 'quad9');
 
     expect(screen.getByLabelText('Resolver')).toHaveAccessibleDescription(
-      /end-to-end HTTP\/2 or HTTP\/3 DNS-over-HTTPS path/iu,
+      /Quad9 queries go via Netlify/iu,
     );
-    expect(screen.getByText(/inspection proxy.*HTTP\/1\.1/iu)).toBeVisible();
+    expect(screen.queryByText(/HTTP\/1\.1/iu)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Resolver'), 'google');
+    expect(screen.queryByText(/queries go via Netlify/iu)).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['www', 'www.Example.COM.AU.', ['A', 'AAAA', 'CNAME']],
+    ['mail', 'mail.Example.COM.AU.', ['A', 'AAAA', 'CNAME']],
+    ['Mail routing (MX)', 'Example.COM.AU.', ['MX']],
+    ['DMARC', '_dmarc.Example.COM.AU.', ['TXT']],
+  ] as const)(
+    'prepares %s locally and keeps the query editable',
+    async (label, expectedName, types) => {
+      const fetchMock = vi.fn<typeof fetch>();
+      vi.stubGlobal('fetch', fetchMock);
+      const user = userEvent.setup();
+      render(<LookupPage />);
+
+      const input = screen.getByLabelText('DNS name');
+      await user.type(input, 'Example.COM.AU.');
+      await user.click(screen.getByText('Common names', { selector: 'summary' }));
+      const shortcut = screen.getByRole('button', { name: label });
+      await user.click(shortcut);
+      expect(input).toHaveValue(expectedName);
+      expect(input).toHaveFocus();
+      expect(shortcut).toBeVisible();
+      expect(shortcut).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Clear shortcut' })).toBeVisible();
+
+      await user.click(screen.getByText(/^More types/u, { selector: 'summary' }));
+      const selected = screen.getAllByRole('checkbox', { checked: true });
+      expect(selected).toHaveLength(types.length);
+      for (const type of types) {
+        expect(screen.getByRole('checkbox', { name: type })).toBeChecked();
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('switches shortcuts relative to the original input and restores customised types on deselection', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+
+    const input = screen.getByLabelText('DNS name');
+    const name = 'Example.COM.AU.';
+    await user.type(input, name);
+    await user.click(screen.getByRole('checkbox', { name: 'TXT' }));
+    await user.click(screen.getByText(/^More types/u, { selector: 'summary' }));
+    const https = screen.getByRole('checkbox', { name: 'HTTPS' });
+    await user.click(https);
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+
+    const www = screen.getByRole('button', { name: 'www' });
+    const mail = screen.getByRole('button', { name: 'mail' });
+    const routing = screen.getByRole('button', { name: 'Mail routing (MX)' });
+    await user.click(www);
+    await user.click(mail);
+    expect(input).toHaveValue(`mail.${name}`);
+    expect(www).toHaveAttribute('aria-pressed', 'false');
+    expect(mail).toHaveAttribute('aria-pressed', 'true');
+    await user.click(routing);
+    expect(input).toHaveValue(name);
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    await user.click(routing);
+    expect(input).toHaveValue(name);
+    expect(input).toHaveFocus();
+    expect(routing).toHaveAttribute('aria-pressed', 'false');
+    expect(https).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'MX' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'TXT' })).not.toBeChecked();
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'Clear shortcut' })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('requires a valid DKIM selector and prepares its name without submitting the form', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+    const input = screen.getByLabelText('DNS name');
+    await user.type(input, 'example.org');
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+    await user.click(screen.getByRole('button', { name: 'DKIM key' }));
+    const selector = screen.getByLabelText('DKIM selector');
+    await user.type(selector, '*{Enter}');
+    expect(screen.getByRole('alert')).toBeVisible();
+    expect(input).toHaveValue('example.org');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.clear(selector);
+    await user.type(selector, 'rollover.2026{Enter}');
+    expect(input).toHaveValue('rollover.2026._domainkey.example.org');
+    expect(input).toHaveFocus();
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'TXT' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'DKIM key selected' })).toBeVisible();
+    expect(selector).not.toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear shortcut' }));
+    expect(input).toHaveValue('example.org');
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'DKIM key' })).toBeVisible();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('treats a manually edited shortcut as a typed name instead of retaining its original domain', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+
+    const input = screen.getByLabelText('DNS name');
+    await user.type(input, 'example.org');
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+    await user.click(screen.getByRole('button', { name: 'www' }));
+    await user.type(input, 'mail.', { initialSelectionStart: 0, initialSelectionEnd: 4 });
+    expect(input).toHaveValue('mail.example.org');
+    expect(screen.queryByText('Common names')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'A' })).toBeChecked();
+
+    await user.clear(input);
+    await user.type(input, 'example.net');
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+    await user.click(screen.getByRole('button', { name: 'DMARC' }));
+    expect(input).toHaveValue('_dmarc.example.net');
+    await user.click(screen.getByRole('button', { name: 'Clear shortcut' }));
+    expect(input).toHaveValue('example.net');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves a manually entered subdomain unchanged and permits an explicit lookup for it', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(answerResponse('mail.example.org.'));
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+    await user.type(screen.getByLabelText('DNS name'), 'mail.example.org');
+    expect(screen.queryByText('Common names')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    for (const type of ['AAAA', 'MX', 'TXT']) {
+      await user.click(screen.getByRole('checkbox', { name: type }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Inspect records' }));
+    expect(await screen.findByText('192.0.2.25')).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('offers one automatic Quad9 choice with its fallback privacy disclosure', async () => {
@@ -118,10 +270,8 @@ describe('DNS record explorer', () => {
     ).not.toBeInTheDocument();
 
     await user.selectOptions(resolver, 'quad9');
-    expect(resolver).toHaveAccessibleDescription(
-      /switches once to the same-origin compatibility relay/iu,
-    );
-    expect(screen.getByText(/lets Netlify observe the DNS question/iu)).toBeVisible();
+    expect(resolver).toHaveAccessibleDescription(/Quad9 queries go via Netlify/iu);
+    expect(screen.getByText(/Quad9 queries go via Netlify/iu)).toBeVisible();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -152,12 +302,14 @@ describe('DNS record explorer', () => {
 
     expect(await screen.findByText('192.0.2.25')).toBeVisible();
     expect(screen.getByRole('status', { name: 'DNS lookup status' })).toHaveTextContent(
-      'Completed 1 DNS questions.',
+      'Lookup complete.',
     );
     expect(
       screen.getByRole('heading', { level: 2, name: 'Lookup results for lookup-test.example' }),
     ).toBeVisible();
-    expect(screen.getByLabelText(/Google Public DNS, NOERROR, 1 answer/iu)).toBeVisible();
+    expect(screen.queryByText('NOERROR')).not.toBeInTheDocument();
+    await openDetails('Response details');
+    expect(screen.getByLabelText(/Google Public DNS 1 address/iu)).toBeVisible();
     expect(
       screen.getByRole('region', { name: /Google Public DNS A answer records table/iu }),
     ).toBeVisible();
@@ -239,7 +391,9 @@ describe('DNS record explorer', () => {
     expect(screen.getByRole('status', { name: 'DNS lookup status' })).toHaveTextContent(
       'partial results',
     );
-    const successSummary = screen.getByLabelText(/Google Public DNS, NOERROR, 1 answer/iu);
+    expect(screen.getByText('192.0.2.25')).toBeVisible();
+    await openDetails('Response details');
+    const successSummary = screen.getByLabelText(/Google Public DNS 1 address/iu);
     expect(successSummary).toBeVisible();
     expect(successSummary.closest('details')).not.toHaveAttribute('open');
     expect(
@@ -253,11 +407,15 @@ describe('DNS record explorer', () => {
       }),
     ).toBeVisible();
     expect(screen.getByText('Raw DNS wire message')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Plain answers unavailable' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'BIND answers unavailable' })).toBeDisabled();
-    expect(screen.getAllByText('transport-error')).toHaveLength(2);
+    await openDetails('Export');
+    expect(
+      screen.queryByRole('button', { name: 'Copy plain answers' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy BIND answers' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Could not reach resolver').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText(/end-to-end HTTP\/2 or HTTP\/3/iu).length).toBeGreaterThan(0);
 
+    await openDetails('Export');
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON evidence' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     const evidence = JSON.parse(String(writeText.mock.calls[0]?.[0])) as {
@@ -298,6 +456,7 @@ describe('DNS record explorer', () => {
       resolver: { endpoint: '/api/doh/quad9' },
     });
 
+    await openDetails('Export');
     fireEvent.click(screen.getByRole('button', { name: 'Copy Markdown evidence' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     const markdown = String(writeText.mock.calls[1]?.[0]);
@@ -334,9 +493,7 @@ describe('DNS record explorer', () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Compare Cloudflare, Google and Quad9' }),
     );
-    expect(
-      screen.getByText(/switches once to the same-origin compatibility relay/iu),
-    ).toBeVisible();
+    expect(screen.getByText(/Quad9 queries go via Netlify/iu)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Inspect records' }));
 
     expect(
@@ -356,10 +513,10 @@ describe('DNS record explorer', () => {
       expect.stringMatching(/^https:\/\/dns\.quad9\.net\/dns-query\?dns=/u),
       '/api/doh/quad9',
     ]);
-    expect(
-      screen.getByLabelText(/Quad9 \(compatibility mode\), NOERROR, 1 answer/iu),
-    ).toBeVisible();
+    await openDetails('Response details');
+    expect(screen.getByLabelText(/Quad9 \(compatibility mode\) 1 address/iu)).toBeVisible();
 
+    await openDetails('Export');
     await user.click(screen.getByRole('button', { name: 'Copy JSON evidence' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     const evidence = JSON.parse(String(writeText.mock.calls[0]?.[0])) as {
@@ -411,6 +568,7 @@ describe('DNS record explorer', () => {
       '- Quad9 (compatibility mode): Netlify compatibility relay → Quad9 (https://dns.quad9.net/dns-query)',
     );
 
+    await user.click(screen.getByRole('button', { name: 'Edit query' }));
     await user.click(
       screen.getByRole('checkbox', { name: 'Compare Cloudflare, Google and Quad9' }),
     );
@@ -438,7 +596,8 @@ describe('DNS record explorer', () => {
     await user.type(screen.getByLabelText('DNS name'), 'relay-limited.example');
     await user.click(screen.getByRole('button', { name: 'Inspect records' }));
 
-    expect(await screen.findByText('rate-limited')).toBeVisible();
+    expect(await screen.findByText('Too many requests')).toBeVisible();
+    await openDetails('Response details');
     expect(
       screen.getByText(/Automatic compatibility mode also failed: The resolver rate-limited/iu),
     ).toBeVisible();
@@ -469,6 +628,7 @@ describe('DNS record explorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inspect records' }));
 
     expect((await screen.findAllByText(/img src=x/iu)).length).toBeGreaterThan(0);
+    await openDetails('Export');
     fireEvent.click(screen.getByRole('button', { name: 'Copy Markdown evidence' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     const markdown = String(writeText.mock.calls[0]?.[0]);
@@ -511,6 +671,7 @@ describe('DNS record explorer', () => {
     expect(visible.some((element) => element.getAttribute('dir') === 'ltr')).toBe(true);
     expect(document.body.textContent).not.toContain('\u202e');
 
+    await openDetails('Export');
     fireEvent.click(screen.getByRole('button', { name: 'Copy JSON evidence' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     const evidence = JSON.parse(String(writeText.mock.calls[0]?.[0])) as {
@@ -557,12 +718,13 @@ describe('DNS record explorer', () => {
         name: 'Lookup results for type-major-lookup.example',
       }),
     ).toBeVisible();
+    await openDetails('Response details');
     const groups = screen.getAllByRole('heading', { level: 3 });
     expect(groups.map((heading) => heading.textContent)).toEqual(['A records', 'AAAA records']);
     for (const heading of groups) {
       const group = heading.closest('.lookup-result-group');
       if (!(group instanceof HTMLElement)) throw new Error('Expected a lookup result group.');
-      expect(within(group).getAllByText('transport-error')).toHaveLength(3);
+      expect(within(group).getAllByText('Could not reach resolver')).toHaveLength(3);
     }
   });
 });

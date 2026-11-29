@@ -48,11 +48,13 @@ export async function queryPolicyRecords(
     const values = txtValues.filter((value): value is string => value !== null);
     return {
       answers: response.message.answers,
-      ...(bound.error !== undefined
-        ? { error: bound.error }
-        : malformedText
-          ? { error: 'The policy answer contains TXT data that is not valid UTF-8.' }
-          : {}),
+      ...(response.message.flags.truncated
+        ? { error: 'The resolver returned a truncated response.' }
+        : bound.error !== undefined
+          ? { error: bound.error }
+          : malformedText
+            ? { error: 'The policy answer contains TXT data that is not valid UTF-8.' }
+            : {}),
       messageBytes: response.message.messageBytes,
       records,
       responseCode: response.message.responseCode,

@@ -9,7 +9,7 @@ const sourcePath = resolve(root, 'public/logo.svg');
 const faviconPath = resolve(root, 'public/favicon.ico');
 const appleTouchIconPath = resolve(root, 'public/apple-touch-icon.png');
 const socialCardPath = resolve(root, 'public/social-card.jpg');
-const socialCardSha256 = '3ec4db71df64596b0ae980440a45c5864f8689ca25b56ba82f9032d4f2b31488';
+const socialCardSha256 = 'd3ba5b8fb91bd45c7562c9a66a6b29567e4832495d91d8a3901ca3565e7642bc';
 const displayFontPath = resolve(
   root,
   'node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2',
@@ -138,7 +138,7 @@ try {
   await socialPage.evaluate(() => document.fonts.ready);
   socialCard = await socialPage.locator('.card').screenshot({
     animations: 'disabled',
-    quality: 88,
+    quality: 84,
     type: 'jpeg',
   });
   await socialPage.close();

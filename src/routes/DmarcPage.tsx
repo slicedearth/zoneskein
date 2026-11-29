@@ -850,12 +850,8 @@ export function DmarcPage({ initialEvidence, onEvidenceChange }: DmarcPageProps 
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="DMARC policy workbench"
-        title="Follow policy, reporting, and alignment."
-      >
-        Follow the bounded DMARC DNS Tree Walk, inspect policy and reporting boundaries, or
-        check whether earlier passing DKIM or SPF results align, without uploading a message.
+      <ToolIntro title="DMARC">
+        Check a domain’s policy or test alignment for a message.
       </ToolIntro>
       <div className="mode-switch" aria-label="DMARC mode">
         <button

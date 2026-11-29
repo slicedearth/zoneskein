@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 178" fill="none">
+  <defs>
+    <path id="coral" d="M18 150C53 142 79 155 106 143S151 116 174 94C197 69 214 58 237 50S274 47 295 47H397"/>
+    <path id="gold" d="M25 92C49 96 59 79 80 66C108 46 130 51 153 55C178 61 192 70 214 82C240 94 271 89 312 89H397"/>
+    <path id="mint" d="M17 37C44 43 67 52 85 73S119 116 139 130C172 154 203 149 238 138C264 130 291 131 314 131H397"/>
+    <clipPath id="gold-over-coral">
+      <circle cx="197" cy="73" r="23"/>
+    </clipPath>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g id="gold-thread">
+      <use href="#gold" stroke="#211438" stroke-width="9.5"/>
+      <use href="#gold" stroke="#ffd25f" stroke-width="5.5"/>
+    </g>
+    <use href="#mint" stroke="#211438" stroke-width="9.5"/>
+    <use href="#mint" stroke="#73edc5" stroke-width="5.5"/>
+    <use href="#coral" stroke="#211438" stroke-width="9.5"/>
+    <use href="#coral" stroke="#ff668c" stroke-width="5.5"/>
+    <use href="#gold-thread" clip-path="url(#gold-over-coral)"/>
+  </g>
+  <g stroke="#211438" stroke-width="2">
+    <circle cx="397" cy="47" r="7" fill="#ff668c"/>
+    <circle cx="397" cy="89" r="7" fill="#ffd25f"/>
+    <circle cx="397" cy="131" r="7" fill="#73edc5"/>
+  </g>
+</svg>

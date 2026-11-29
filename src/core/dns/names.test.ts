@@ -18,6 +18,16 @@ describe('DNS name validation', () => {
     });
   });
 
+  it.each(['123.', '127.1', '0127.0.0.1', '0x7f000001', 'host.123'])(
+    'preserves numeric DNS labels in %s',
+    (input) => {
+      expect(validateDnsName(input)).toMatchObject({
+        ok: true,
+        value: { ascii: input.replace(/\.$/u, ''), unicode: false },
+      });
+    },
+  );
+
   it.each([
     ['https://example.com/', 'url-components'],
     ['https://user@example.com', 'url-components'],

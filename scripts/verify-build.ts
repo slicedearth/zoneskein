@@ -1,3 +1,4 @@
+import { anchorSetSha256, type AnchorEntry } from './root-anchor-receipt.ts';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open, readdir, readFile, stat } from 'node:fs/promises';
@@ -20,13 +21,22 @@ import {
 } from '../src/seo.ts';
 
 const root = resolve(import.meta.dirname, '..');
+const anchorBundle = JSON.parse(
+  await readFile(join(root, 'src/core/dnssec/root-anchors.json'), 'utf8'),
+) as { anchors: AnchorEntry[]; verification: { keysetSha256: string; verifiedAt: string } };
+if (
+  anchorSetSha256(anchorBundle.anchors) !== anchorBundle.verification.keysetSha256 ||
+  !Number.isFinite(Date.parse(anchorBundle.verification.verifiedAt))
+)
+  throw new Error('The dated root-anchor verification does not match the bundled keys.');
 const output = join(root, 'dist');
 const functionsDirectory = join(root, 'netlify', 'functions');
 const MAX_FILES = 160;
-const MAX_TOTAL_OCTETS = 7 * 1024 * 1024;
+// Lookup ships the ICANN suffix rules in its bundle and their text in the archive.
+const MAX_TOTAL_OCTETS = 7 * 1024 * 1024 + 96 * 1024;
 const MAX_SINGLE_ASSET_OCTETS = 512 * 1024;
 const MAX_FUNCTION_SOURCE_OCTETS = 64 * 1024;
-const MAX_SOURCE_ARCHIVE_OCTETS = 5 * 1024 * 1024;
+const MAX_SOURCE_ARCHIVE_OCTETS = 5 * 1024 * 1024 + 32 * 1024;
 const HASHED_ASSET_NAME = /^assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.(?:css|js|woff2)$/u;
 const REQUIRED_ROOT_FILES = new Set([
   'LICENSE',
@@ -41,11 +51,13 @@ const REQUIRED_ROOT_FILES = new Set([
   '_headers',
   '_redirects',
   'apple-touch-icon.png',
+  'confetti.svg',
   'favicon.ico',
   'index.html',
   'logo.svg',
   'robots.txt',
   'sitemap.xml',
+  'skein.svg',
   'social-card.jpg',
 ]);
 const ROUTE_HTML_FILES = new Set(
@@ -325,10 +337,12 @@ await Promise.all([
   requireExactCopy('public/_headers', '_headers'),
   requireExactCopy('public/_redirects', '_redirects'),
   requireExactCopy('public/apple-touch-icon.png', 'apple-touch-icon.png'),
+  requireExactCopy('public/confetti.svg', 'confetti.svg'),
   requireExactCopy('public/favicon.ico', 'favicon.ico'),
   requireExactCopy('public/logo.svg', 'logo.svg'),
   requireExactCopy('public/robots.txt', 'robots.txt'),
   requireExactCopy('public/sitemap.xml', 'sitemap.xml'),
+  requireExactCopy('public/skein.svg', 'skein.svg'),
   requireExactCopy('public/social-card.jpg', 'social-card.jpg'),
 ]);
 

@@ -74,6 +74,45 @@ function testDependencies(fetchMock: typeof fetch) {
 }
 
 describe('wire DoH resolver', () => {
+  it('refreshes a successful observation without bypassing resolution failure backoff', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() => Promise.resolve(answerResponse()));
+    const deps = testDependencies(fetchMock);
+    const resolver = new WireDnsResolver(resolverById('google'), deps);
+    const options = { dnssecOk: true, checkingDisabled: false };
+    await resolver.query(question(), options);
+    await resolver.query(question(), options);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockImplementation(() => Promise.resolve(resolutionFailureResponse('SERVFAIL')));
+    await resolver.query(question(), { ...options, refresh: true });
+    await resolver.query(question(), { ...options, refresh: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    ['0', 1],
+    ['59', 1],
+    ['60', 2],
+    ['61', 2],
+    ['invalid', 2],
+  ] as const)(
+    'applies HTTP Age %s across numeric and named questions without altering wire TTL',
+    async (age, calls) => {
+      const fetcher = vi.fn<typeof fetch>(() => {
+        const response = answerResponse();
+        response.headers.set('Age', age);
+        return Promise.resolve(response);
+      });
+      const resolver = new WireDnsResolver(resolverById('google'), testDependencies(fetcher));
+      const options = { checkingDisabled: false, dnssecOk: false };
+      const first = await resolver.query({ ...question(), type: 'TYPE1' }, options);
+      expect(first.message.answers[0]?.ttl).toBe(60);
+      expect(first.httpAgeSeconds).toBe(age === 'invalid' ? null : Number(age));
+      const second = await resolver.query(question(), options);
+      expect(second.cache).toBe(calls === 1 ? 'hit' : 'miss');
+      expect(fetcher).toHaveBeenCalledTimes(calls);
+    },
+  );
   it.each(['1', 'TYPE1', 'A', '66', 'TYPE66', 'DSYNC', 'TYPE65400'])(
     'matches %s by its actual wire type code',
     async (input) => {

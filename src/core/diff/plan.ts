@@ -181,6 +181,7 @@ function preflight(
   before: ZoneDocument,
   after: ZoneDocument,
   findings: FindingCollector,
+  publishedDataChanged: boolean,
 ): string | null {
   const linted = lintZoneSnippet(
     after.source,
@@ -241,6 +242,7 @@ function preflight(
   if (
     beforeSerial !== null &&
     afterSerial !== null &&
+    (beforeSerial !== afterSerial || publishedDataChanged) &&
     !serialAdvances(beforeSerial, afterSerial)
   )
     if (
@@ -388,7 +390,12 @@ export function planDnsChanges(
       return incompletePlan([
         findings.incompleteReason ?? 'Change planning exceeded its finding safety limit.',
       ]);
-  const preflightIncomplete = preflight(before, after, findings);
+  const preflightIncomplete = preflight(
+    before,
+    after,
+    findings,
+    report.changes.some((change) => change.category !== 'formatting-only'),
+  );
   if (preflightIncomplete !== null) return incompletePlan([preflightIncomplete]);
   const impacts = report.changes.map(impact);
   const previousTtlSeconds = maximumPreviousTtl(report);

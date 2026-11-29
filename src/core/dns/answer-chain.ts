@@ -1,4 +1,5 @@
 import { validateDnsName } from './names';
+import { dnsRecordTypeCode } from './record-types';
 import type { DnsRecord } from './types';
 
 const MAX_ALIAS_RECORDS = 64;
@@ -13,7 +14,7 @@ export interface ReachableAnswerRecords {
 function canonicalName(value: string): string | null {
   if (value !== value.trim() || value.includes('://') || /[^\x21-\x7e]/u.test(value))
     return null;
-  const parsed = validateDnsName(value);
+  const parsed = validateDnsName(value === '' ? '.' : value);
   return parsed.ok ? parsed.value.ascii : null;
 }
 
@@ -39,13 +40,17 @@ export function reachableAnswerRecords(
   questionName: string,
   answers: readonly DnsRecord[],
   type: string,
+  onAlias?: (target: string) => void,
 ): ReachableAnswerRecords {
+  const code = dnsRecordTypeCode(type);
+  const matchesType = (record: DnsRecord) =>
+    record.type === type || (code !== null && record.typeCode === code);
   const matchingType = answers.filter(
-    (record) => record.class.toUpperCase() === 'IN' && record.type === type,
+    (record) => record.class.toUpperCase() === 'IN' && matchesType(record),
   );
   const start = canonicalName(questionName);
   if (start === null) return result(matchingType.length, [], []);
-  if (type === 'CNAME') {
+  if (code === 5) {
     const records = matchingType.filter((record) => canonicalName(record.owner) === start);
     return result(matchingType.length, [], records);
   }
@@ -69,7 +74,7 @@ export function reachableAnswerRecords(
     visited.add(owner);
 
     const ownerRecords = recordsByOwner.get(owner) ?? [];
-    const records = ownerRecords.filter((record) => record.type === type);
+    const records = ownerRecords.filter(matchesType);
     const cnames = ownerRecords.filter((record) => record.type === 'CNAME');
     if (cnames.length > 0) {
       if (records.length > 0)
@@ -103,6 +108,7 @@ export function reachableAnswerRecords(
           `The DNS answer exceeds the ${String(MAX_ALIAS_RECORDS)}-alias safety limit.`,
         );
       aliases.push(...cnames);
+      onAlias?.(target);
       owner = target;
       continue;
     }
@@ -153,6 +159,7 @@ export function reachableAnswerRecords(
         `The DNS answer exceeds the ${String(MAX_ALIAS_RECORDS)}-alias safety limit.`,
       );
     aliases.push(...closest.map((candidate) => candidate.record));
+    onAlias?.(rewritten);
     owner = rewritten;
   }
 }

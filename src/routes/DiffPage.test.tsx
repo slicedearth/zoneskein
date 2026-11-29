@@ -164,9 +164,7 @@ describe('DNS Change Lab', () => {
     fireEvent.change(screen.getByLabelText('Resolver'), {
       target: { value: 'quad9' },
     });
-    const resolverNote = screen.getByText(
-      /compatibility mode lets Netlify observe the DNS question/iu,
-    );
+    const resolverNote = screen.getByText(/Quad9 queries go via Netlify/iu);
     expect(resolverNote).toHaveAttribute('id', 'diff-resolver-note');
     expect(screen.getByLabelText('Resolver')).toHaveAttribute(
       'aria-describedby',

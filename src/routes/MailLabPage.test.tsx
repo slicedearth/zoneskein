@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -66,7 +66,7 @@ describe('Mail Lab request ownership', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inspect BIMI inputs' }));
     expect(screen.getByText(/Element <s:script> is outside/u)).toBeInTheDocument();
     expect(screen.getByText('static profile review')).toBeInTheDocument();
-    expect(screen.getByText(/not full profile certification/u)).toBeInTheDocument();
+    expect(screen.queryByText(/^certified$/iu)).not.toBeInTheDocument();
     expect(document.getElementById('untrusted-script')).toBeNull();
   });
 
@@ -98,7 +98,9 @@ describe('Mail Lab request ownership', () => {
       );
       fireEvent.click(screen.getByRole('button', { name: 'Certificate & TLSA' }));
       startCertificate('first');
+      await waitFor(() => expect(inspectCertificate).toHaveBeenCalledTimes(1));
       startCertificate('second');
+      await waitFor(() => expect(inspectCertificate).toHaveBeenCalledTimes(2));
       expect(await screen.findByText('Current certificate')).toBeInTheDocument();
       await act(async () => {
         await Promise.resolve();
@@ -120,7 +122,9 @@ describe('Mail Lab request ownership', () => {
     render(<MailLabPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Certificate & TLSA' }));
     startCertificate('first');
+    await waitFor(() => expect(inspectCertificate).toHaveBeenCalledTimes(1));
     startCertificate('second');
+    await waitFor(() => expect(inspectCertificate).toHaveBeenCalledTimes(2));
     await act(async () => {
       await Promise.resolve();
       first.reject(new Error('Old failure'));

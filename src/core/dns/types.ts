@@ -43,6 +43,8 @@ export interface DnsQuestion {
 }
 
 export interface DnsQueryOptions {
+  /** Request a new observation without bypassing cached failures or rate limits. */
+  readonly refresh?: boolean;
   readonly checkingDisabled: boolean;
   readonly dnssecOk: boolean;
   readonly recursionDesired?: boolean;
@@ -125,12 +127,13 @@ export interface ResolverDefinition {
   readonly label: string;
   readonly privacyUrl: string;
   readonly relay?: ResolverRelayDefinition;
-  readonly selectionNote?: string;
   readonly transportNote?: string;
 }
 
 export interface DnsResponse {
   readonly cache: 'hit' | 'miss' | 'shared';
+  /** Undefined if Age is absent or hidden by CORS; null if present but unusable. */
+  readonly httpAgeSeconds?: number | null;
   readonly message: DnsMessage;
   readonly question: DnsQuestion;
   readonly queryTimeMs: number;

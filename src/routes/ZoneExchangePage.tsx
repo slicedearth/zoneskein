@@ -162,13 +162,8 @@ export function ZoneExchangePage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="Zone interoperability"
-        title="Move the zone without dropping a thread."
-      >
-        Expand a local master-file bundle, rehearse a service template, or translate a reviewed
-        common record set into portable configuration. Nothing here signs in to or changes a DNS
-        provider.
+      <ToolIntro title="Zone Exchange">
+        Convert zone files or preview a service template locally.
       </ToolIntro>
       <div className="mode-tabs" role="group" aria-label="Zone Exchange mode">
         {(
@@ -216,7 +211,7 @@ export function ZoneExchangePage() {
                 className="visually-hidden"
                 type="file"
                 multiple
-                {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
+                webkitdirectory=""
                 onChange={(event) => void selectFiles(event.currentTarget.files)}
               />
               <span className="field-help" role="status">
@@ -262,9 +257,7 @@ export function ZoneExchangePage() {
             />
           </div>
           <p className="detail-note field-wide">
-            Supports local $INCLUDE, bounded $GENERATE substitutions, nested origin restoration,
-            RFC 3597 generic records, cycle checks, and line provenance. Included paths cannot
-            leave the selected bundle.
+            Included files must be in the selected bundle.
           </p>
           <div className="form-actions">
             <button className="primary-button" type="submit" disabled={files.length === 0}>

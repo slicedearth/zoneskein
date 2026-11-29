@@ -95,7 +95,7 @@ describe('SpfPage', () => {
     const resolver = screen.getByLabelText('Resolver');
     fireEvent.change(resolver, { target: { value: 'quad9' } });
 
-    const note = screen.getByText(/compatibility mode lets Netlify observe the DNS question/iu);
+    const note = screen.getByText(/Quad9 queries go via Netlify/iu);
     expect(note).toHaveAttribute('id', 'spf-resolver-note');
     expect(resolver).toHaveAttribute('aria-describedby', 'spf-resolver-note');
   });
@@ -204,7 +204,7 @@ describe('SpfPage', () => {
     render(<SpfPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sender evaluation' }));
-    expect(screen.getByText(/only when you are authorised to process it/iu)).toBeVisible();
+    expect(screen.getByText(/SPF macros can include your sender address/iu)).toBeVisible();
     expect(screen.getByRole('form', { name: 'SPF inputs' })).toHaveAttribute(
       'aria-describedby',
       'spf-sender-privacy-note',

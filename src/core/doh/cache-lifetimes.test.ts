@@ -108,6 +108,15 @@ function expectClassification(value: DnsResponse, classification: string) {
 }
 
 describe('DNS cache lifetime caps', () => {
+  it('deducts upstream and local age from a negative answer only once', () => {
+    let now = RECEIVED_MILLISECONDS;
+    const cache = new DnsMemoryCache(() => now);
+    cache.set('negative', { ...response({ negativeCacheTtl: 45 }), httpAgeSeconds: 40 });
+    now += 4900;
+    expect(cache.get('negative')).not.toBeNull();
+    now += 100;
+    expect(cache.get('negative')).toBeNull();
+  });
   it('uses the shortest answer TTL', () => {
     expectLifetime(
       response({

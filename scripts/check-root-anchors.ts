@@ -1,3 +1,4 @@
+import { anchorSetSha256 } from './root-anchor-receipt.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -167,6 +168,16 @@ try {
     process.stderr.write(`${JSON.stringify({ expected, observed }, null, 2)}\n`);
     throw new Error('The verified IANA root trust-anchor set differs from the committed set.');
   }
+  const receipt = {
+    verifiedAt: new Date().toISOString(),
+    keysetSha256: anchorSetSha256(expected),
+  };
+  if (process.argv.includes('--record'))
+    await writeFile(
+      committedPath,
+      JSON.stringify({ ...committed, verification: receipt }, null, 2) + '\n',
+    );
+  process.stdout.write(JSON.stringify(receipt) + '\n');
   process.stdout.write(
     `Verified ${String(observed.length)} current IANA root trust anchors.\n`,
   );

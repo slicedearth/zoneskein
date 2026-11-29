@@ -92,9 +92,8 @@ export async function inspectCertificate(
   return {
     der,
     inspection: {
-      extensions: (certificate.tbsCertificate.extensions ?? []).map(
-        (extension) => extension.extnID,
-      ),
+      extensions:
+        certificate.tbsCertificate.extensions?.map((extension) => extension.extnID) ?? [],
       fingerprintSha256: hex(fingerprint),
       issuer: name(certificate.tbsCertificate.issuer),
       notAfter: certificate.tbsCertificate.validity.notAfter.getTime().toISOString(),

@@ -7,6 +7,7 @@ import {
   matchRootTrustAnchors,
   ROOT_ANCHOR_CERTIFICATE_EXPIRES_AT,
   ROOT_TRUST_ANCHORS,
+  ROOT_TRUST_ANCHOR_SOURCE,
 } from './trust-anchors';
 
 function base64(value: string): Uint8Array {
@@ -55,6 +56,9 @@ describe('IANA root trust anchors', () => {
       checkedAgeDays: 91,
       state: 'overdue',
     });
+    expect(
+      assessRootTrustAnchorMaintenance(Date.parse(ROOT_TRUST_ANCHOR_SOURCE.verifiedAt) + 1000),
+    ).toMatchObject({ state: 'current', checkedAt: ROOT_TRUST_ANCHOR_SOURCE.verifiedAt });
     expect(assessRootTrustAnchorMaintenance(Date.parse('2029-07-01T00:00:00Z'))).toMatchObject({
       pinnedCertificateExpiresAt: ROOT_ANCHOR_CERTIFICATE_EXPIRES_AT,
       state: 'certificate-review-due',

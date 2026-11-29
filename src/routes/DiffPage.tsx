@@ -4,6 +4,7 @@ import { CopyButton } from '../components/CopyButton';
 import { compareRecordConfidence } from '../core/zone/record-semantics';
 import { SnapshotButton } from '../components/SnapshotButton';
 import { StatusBadge } from '../components/StatusBadge';
+import { VerifyChange } from '../components/VerifyChange';
 import { ToolIntro } from '../components/ToolIntro';
 import {
   createChangeLabWorkspace,
@@ -787,11 +788,7 @@ export function DiffPage({ initialInput, onCreateWorkspace }: DiffPageProps = {}
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="DNS Change Lab" title="Rehearse the change before DNS feels it.">
-        Compare unordered RRsets, TTLs, priorities, values, and presentation. Use pasted
-        snapshots or observe selected current records, then review preflight risk, timing,
-        rollback, and staged rollout guidance for a proposed snippet.
-      </ToolIntro>
+      <ToolIntro title="Change Lab">Compare DNS records before and after a change.</ToolIntro>
       <div className="mode-switch" aria-label="Change Lab source mode">
         <button
           aria-pressed={mode === 'pasted'}
@@ -1089,58 +1086,6 @@ export function DiffPage({ initialInput, onCreateWorkspace }: DiffPageProps = {}
               </p>
             </details>
           )}
-          <article className="result-panel change-plan-summary">
-            <div className="result-heading">
-              <div>
-                <p className="eyebrow">Change Lab</p>
-                <h3>Preflight and rollout plan</h3>
-              </div>
-              <StatusBadge tone={riskTone(display.plan.risk)}>
-                {display.plan.risk} risk
-              </StatusBadge>
-            </div>
-            <p className="empty-note">
-              This plan is derived from the supplied snapshots. It does not publish records or
-              claim that every recursive cache has converged.
-            </p>
-            <div className="change-timing-grid">
-              <div>
-                <span>Largest prior TTL</span>
-                <strong>
-                  {display.plan.timing.previousTtlSeconds === undefined
-                    ? 'Unknown'
-                    : `${String(display.plan.timing.previousTtlSeconds)} seconds`}
-                </strong>
-              </div>
-              <div>
-                <span>Preparation deadline</span>
-                <strong>{dateLabel(display.plan.timing.preparationDeadline)}</strong>
-              </div>
-              <div>
-                <span>Earliest if lowered now</span>
-                <strong>{dateLabel(display.plan.timing.safeChangeAtIfLoweredNow)}</strong>
-              </div>
-              <div>
-                <span>Rollback cache horizon</span>
-                <strong>{dateLabel(display.plan.timing.rollbackCacheHorizon)}</strong>
-              </div>
-            </div>
-            {display.plan.findings.length === 0 ? (
-              <p className="empty-note">No warning or error findings in these snapshots.</p>
-            ) : (
-              <ul className="diagnostic-list">
-                {display.plan.findings.map((finding) => (
-                  <li key={`${finding.code}-${finding.message}`}>
-                    <StatusBadge tone={riskTone(finding.risk)}>{finding.risk}</StatusBadge>
-                    <bdi className="technical-value" dir="ltr">
-                      <strong>{escapeTechnicalText(finding.code)}</strong> —{' '}
-                      {escapeTechnicalText(finding.message)}
-                    </bdi>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </article>
           <article className="result-panel">
             {display.report.changes.length === 0 ? (
               <p className="empty-note">No semantic, TTL, or formatting changes were found.</p>
@@ -1240,43 +1185,103 @@ export function DiffPage({ initialInput, onCreateWorkspace }: DiffPageProps = {}
               </div>
             )}
           </article>
-          {display.report.guidance.length > 0 ? (
-            <article className="result-panel">
-              <h3>Rollout guidance</h3>
-              <ul className="guidance-list">
-                {display.report.guidance.map((item) => (
-                  <li key={item}>
+          <article className="result-panel change-plan-summary">
+            <div className="result-heading">
+              <div>
+                <p className="eyebrow">Change Lab</p>
+                <h3>Preflight and rollout plan</h3>
+              </div>
+              <StatusBadge tone={riskTone(display.plan.risk)}>
+                {display.plan.risk} risk
+              </StatusBadge>
+            </div>
+
+            <div className="change-timing-grid">
+              <div>
+                <span>Largest prior TTL</span>
+                <strong>
+                  {display.plan.timing.previousTtlSeconds === undefined
+                    ? 'Unknown'
+                    : `${String(display.plan.timing.previousTtlSeconds)} seconds`}
+                </strong>
+              </div>
+              <div>
+                <span>Preparation deadline</span>
+                <strong>{dateLabel(display.plan.timing.preparationDeadline)}</strong>
+              </div>
+              <div>
+                <span>Earliest if lowered now</span>
+                <strong>{dateLabel(display.plan.timing.safeChangeAtIfLoweredNow)}</strong>
+              </div>
+              <div>
+                <span>Rollback cache horizon</span>
+                <strong>{dateLabel(display.plan.timing.rollbackCacheHorizon)}</strong>
+              </div>
+            </div>
+            {display.plan.findings.length === 0 ? (
+              <p className="empty-note">No warning or error findings in these snapshots.</p>
+            ) : (
+              <ul className="diagnostic-list">
+                {display.plan.findings.map((finding) => (
+                  <li key={`${finding.code}-${finding.message}`}>
+                    <StatusBadge tone={riskTone(finding.risk)}>{finding.risk}</StatusBadge>
                     <bdi className="technical-value" dir="ltr">
-                      {escapeTechnicalText(item)}
+                      <strong>{escapeTechnicalText(finding.code)}</strong> —{' '}
+                      {escapeTechnicalText(finding.message)}
                     </bdi>
                   </li>
                 ))}
               </ul>
-            </article>
-          ) : null}
-          <article className="result-panel">
-            <h3>Staged rollout</h3>
-            <ol className="rollout-phases">
-              {display.plan.phases.map((phase) => (
-                <li key={phase.id}>
-                  <h4>
-                    <bdi className="technical-value" dir="ltr">
-                      {escapeTechnicalText(phase.title)}
-                    </bdi>
-                  </h4>
-                  <ul>
-                    {phase.actions.map((action) => (
-                      <li key={action}>
-                        <bdi className="technical-value" dir="ltr">
-                          {escapeTechnicalText(action)}
-                        </bdi>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ol>
+            )}
           </article>
+          {display.partialErrors.length === 0 && (
+            <VerifyChange
+              key={display.analysedAt.toISOString()}
+              before={display.before}
+              after={display.after}
+              report={display.report}
+            />
+          )}
+          <details className="method-note">
+            <summary>Rollout and rollback guidance</summary>
+            {display.report.guidance.length > 0 ? (
+              <article className="result-panel">
+                <h3>Rollout guidance</h3>
+                <ul className="guidance-list">
+                  {display.report.guidance.map((item) => (
+                    <li key={item}>
+                      <bdi className="technical-value" dir="ltr">
+                        {escapeTechnicalText(item)}
+                      </bdi>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ) : null}
+            <article className="result-panel">
+              <h3>Staged rollout</h3>
+              <ol className="rollout-phases">
+                {display.plan.phases.map((phase) => (
+                  <li key={phase.id}>
+                    <h4>
+                      <bdi className="technical-value" dir="ltr">
+                        {escapeTechnicalText(phase.title)}
+                      </bdi>
+                    </h4>
+                    <ul>
+                      {phase.actions.map((action) => (
+                        <li key={action}>
+                          <bdi className="technical-value" dir="ltr">
+                            {escapeTechnicalText(action)}
+                          </bdi>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </article>
+          </details>
           <details className="method-note">
             <summary>How normalisation works</summary>
             <p>

@@ -1,14 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Markdown from 'marked-react';
 
-import licence from '../../LICENSE?raw';
-import privacy from '../../PRIVACY.md?raw';
-import security from '../../SECURITY.md?raw';
-import source from '../../SOURCE.md?raw';
-import terms from '../../TERMS.md?raw';
-import thirdPartyNotices from '../../THIRD_PARTY_NOTICES.md?raw';
-import trademarks from '../../TRADEMARKS.md?raw';
-
 export type PublicDocumentId =
   | 'licence'
   | 'privacy'
@@ -19,7 +11,7 @@ export type PublicDocumentId =
   | 'trademarks';
 
 interface PublicDocument {
-  readonly content: string;
+  readonly load: () => Promise<{ default: string }>;
   readonly eyebrow: string;
   readonly format: 'markdown' | 'text';
   readonly rawPath: string;
@@ -28,49 +20,49 @@ interface PublicDocument {
 
 const documents: Readonly<Record<PublicDocumentId, PublicDocument>> = {
   licence: {
-    content: licence,
+    load: () => import('../../LICENSE?raw'),
     eyebrow: 'Software licence',
     format: 'text',
     rawPath: '/LICENSE',
     title: 'GNU Affero General Public License',
   },
   privacy: {
-    content: privacy,
+    load: () => import('../../PRIVACY.md?raw'),
     eyebrow: 'Privacy notice',
     format: 'markdown',
     rawPath: '/PRIVACY.md',
     title: 'Privacy',
   },
   security: {
-    content: security,
+    load: () => import('../../SECURITY.md?raw'),
     eyebrow: 'Security policy',
     format: 'markdown',
     rawPath: '/SECURITY.md',
     title: 'Security',
   },
   source: {
-    content: source,
+    load: () => import('../../SOURCE.md?raw'),
     eyebrow: 'Corresponding source',
     format: 'markdown',
     rawPath: '/SOURCE.md',
     title: 'Corresponding source',
   },
   terms: {
-    content: terms,
+    load: () => import('../../TERMS.md?raw'),
     eyebrow: 'Hosted service',
     format: 'markdown',
     rawPath: '/TERMS.md',
     title: 'Hosted service terms',
   },
   'third-party-notices': {
-    content: thirdPartyNotices,
+    load: () => import('../../THIRD_PARTY_NOTICES.md?raw'),
     eyebrow: 'Dependency licences',
     format: 'markdown',
     rawPath: '/THIRD_PARTY_NOTICES.md',
     title: 'Third-party notices',
   },
   trademarks: {
-    content: trademarks,
+    load: () => import('../../TRADEMARKS.md?raw'),
     eyebrow: 'Branding notice',
     format: 'markdown',
     rawPath: '/TRADEMARKS.md',
@@ -111,6 +103,24 @@ const documentRenderer = {
 
 export function PublicDocumentPage({ documentId }: { readonly documentId: PublicDocumentId }) {
   const document = documents[documentId];
+  const [loaded, setLoaded] = useState<{ id: PublicDocumentId; content: string | null } | null>(
+    null,
+  );
+  useEffect(() => {
+    let current = true;
+    void document.load().then(
+      (module) => {
+        if (current) setLoaded({ id: documentId, content: module.default });
+      },
+      () => {
+        if (current) setLoaded({ id: documentId, content: null });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [document, documentId]);
+  const content = loaded?.id === documentId ? loaded.content : undefined;
   return (
     <article className="public-document">
       <header className="public-document-header">
@@ -122,15 +132,19 @@ export function PublicDocumentPage({ documentId }: { readonly documentId: Public
           Download raw {document.rawPath.replace('/', '')}
         </a>
       </header>
-      {document.format === 'text' ? (
-        <pre className="public-document-plain">{document.content}</pre>
+      {content === undefined ? (
+        <p role="status">Loading document…</p>
+      ) : content === null ? (
+        <p>Document unavailable. Use the raw download above.</p>
+      ) : document.format === 'text' ? (
+        <pre className="public-document-plain">{content}</pre>
       ) : (
         <div className="public-document-markdown">
           <Markdown
             gfm
             openLinksInNewTab={false}
             renderer={documentRenderer}
-            value={semanticLinks(document.content)}
+            value={semanticLinks(content)}
           />
         </div>
       )}

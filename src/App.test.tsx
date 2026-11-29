@@ -33,10 +33,20 @@ describe('application shell', () => {
       '/about/',
     );
     expect(document.querySelector('.brand img')).toHaveAttribute('src', '/logo.svg');
-    expect(screen.getByRole('link', { name: /Trace DNSSEC trust/ })).toHaveAttribute(
+    expect(screen.getByRole('figure', { name: 'Example records example.org.' })).toBeVisible();
+    const inspect = screen.getByRole('region', { name: 'Inspect live DNS' });
+    const prepare = screen.getByRole('region', { name: 'Prepare a change' });
+    expect(within(inspect).getByRole('link', { name: /Trace DNSSEC trust/ })).toHaveAttribute(
       'href',
       '/dnssec/',
     );
+    expect(within(inspect).getByRole('link', { name: 'Protocol Lab' })).toHaveAttribute(
+      'href',
+      '/protocol/',
+    );
+    expect(
+      within(prepare).getByRole('link', { name: /Rehearse a DNS change/ }),
+    ).toHaveAttribute('href', '/diff/');
     expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute('href', '/source/');
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms/');
   });
@@ -77,6 +87,8 @@ describe('application shell', () => {
 
     expect(inspectSummary.tagName).toBe('SUMMARY');
     expect(prepareSummary.tagName).toBe('SUMMARY');
+    expect(inspectSummary.closest('details')).toHaveAttribute('name', 'primary-navigation');
+    expect(prepareSummary.closest('details')).toHaveAttribute('name', 'primary-navigation');
     expect(inspectSummary.closest('details')).not.toHaveAttribute('open');
     expect(prepareSummary.closest('details')).not.toHaveAttribute('open');
 
@@ -119,7 +131,7 @@ describe('application shell', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    await waitFor(() => expect(inspectSummary.closest('details')).not.toHaveAttribute('open'));
+    await waitFor(() => expect(prepareSummary.closest('details')).not.toHaveAttribute('open'));
     expect(within(navigation).getByRole('link', { name: 'DMARC' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -177,7 +189,7 @@ describe('application shell', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'A workbench for the thread in front of you.',
+        name: 'About ZoneSkein',
       }),
     ).toBeVisible();
     expect(document.querySelector('#main-content')).toHaveFocus();
@@ -205,7 +217,7 @@ describe('application shell', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Keep the whole DNS change on one thread.',
+        name: 'Change Workspace',
       }),
     ).toBeVisible();
     expect(window.location.pathname).toBe('/workspace/');
@@ -247,7 +259,7 @@ describe('application shell', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Rehearse the change before DNS feels it.',
+        name: 'Change Lab',
       }),
     ).toBeVisible();
     expect(screen.getByLabelText('Origin for relative names')).toHaveValue('observed.example.');
@@ -305,7 +317,7 @@ describe('application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open in Change Lab' }));
     expect(
       await screen.findByRole('heading', {
-        name: 'Rehearse the change before DNS feels it.',
+        name: 'Change Lab',
       }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Return to Change Workspace' }));

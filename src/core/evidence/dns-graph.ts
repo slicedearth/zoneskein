@@ -4,6 +4,8 @@ import type { DnsRecord, DnsResponse } from '../dns/types';
 import { canonicalMasterName } from '../zone/master-name';
 import {
   EVIDENCE_BUNDLE_SCHEMA,
+  MAX_GRAPH_NODES,
+  MAX_GRAPH_LINKS,
   type EvidenceBundle,
   type EvidenceLink,
   type EvidenceNode,
@@ -18,8 +20,6 @@ export interface DnsGraphObservation {
   readonly response?: DnsResponse;
 }
 
-const MAX_GRAPH_NODES = 160;
-const MAX_GRAPH_LINKS = 320;
 const MAX_DEPENDENCIES_PER_RECORD = 20;
 
 function normaliseName(value: string): string {

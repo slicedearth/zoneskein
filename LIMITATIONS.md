@@ -84,6 +84,14 @@ DKIM key mode validates one supplied selector and imports supported public keys;
 
 CAA inspection follows a bounded parent walk and explains the first observed policy, including standardised account, validation-method, and S/MIME controls. It does not authenticate a certificate request, interpret every CA-specific parameter, or guarantee that issuance succeeds or fails.
 
+## Reading observations
+
+- In Lookup, “No MX records returned” means that the resolver replied without the requested records. It is different from a missing name, a refusal, a policy block or a failed connection. Raw DNS response codes and flags remain in response details and evidence exports.
+- Change verification compares the entire supplied owner/type set, not just the changed line. Cached upstream answers can still show old values. A negative reply without authority or relevant SOA evidence is inconclusive. TTLs from a recursive cache do not establish the configured authoritative TTL.
+- DNSSEC replay recomputes a result from captured packets with the locally bundled anchors and the stated capture time. It does not authenticate the file, capture time or claimed provider. Missing packets are not fetched.
+- DNS-01 checks read public records, not account keys, and never contact a certificate authority. An expected TXT value is compared locally. Recorded delegation and glue comparisons rely on the supplied viewpoints; missing data is not disagreement. A difference of exactly half the SOA serial space has no defined order.
+- Mail imports deduplicate identical expanded bytes. Different bytes claiming the same known reporter, policy scope and report ID are excluded from combined totals. Distinct report IDs can still cover overlapping periods; totals are not a count of unique messages.
+
 ## Abuse controls
 
 Browser rate limits and input bounds protect the normal direct paths. Origin-wide browser locks make a shared DNS reservation atomic where supported; browsers without them retain best-effort cross-tab coordination. These controls are not tamper-resistant and cannot constrain a modified client. Quad9 compatibility mode separately enforces its own fixed target, method, media type, query shape, request and response size, DNS work, timeout, and 120-request-per-minute rate limit per source IP address and site domain. Visitors behind one apparent egress address can share that allowance, while distributed source addresses have separate allowances; it is not an absolute site-wide upstream cap. Delegation Lab’s six-run hourly timestamp ledger is also client-side and the fixed measurement service enforces separate policies and limits. Those controls reduce ordinary abuse but do not make recursive or external-vantage results authoritative or prove global propagation.

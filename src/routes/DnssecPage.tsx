@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { CopyButton } from '../components/CopyButton';
 import { SnapshotButton } from '../components/SnapshotButton';
 import { StatusBadge } from '../components/StatusBadge';
+import { DnssecReplay } from '../components/DnssecReplay';
 import { ToolIntro } from '../components/ToolIntro';
 import { validateDnsName } from '../core/dns/names';
 import { useDomainThread } from '../core/domain-thread';
@@ -177,6 +178,7 @@ function reportJson(report: DnssecChainReport): string {
       trustAnchorSource: report.trustAnchorSource,
       validatedAt: report.validatedAt,
       validatorVersion: report.validatorVersion,
+      requestedType: report.requestedType,
       textProjection: 'visible-escapes-v1',
     },
     2,
@@ -557,15 +559,8 @@ export function DnssecPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro
-        eyebrow="Independent DNSSEC validator"
-        title="Follow the chain of trust, link by link."
-      >
-        Validate each DS and DNSKEY RRset from bundled IANA root trust anchors using DNS wire
-        evidence and local cryptography, then optionally authenticate a selected positive,
-        negative, wildcard, or bounded alias-continuation result with the relevant zone keys.
-        RSA, ECDSA, and Ed25519 use browser cryptography; Ed448 uses a reviewed, bounded local
-        primitive. Resolver flags remain visible evidence, but they do not decide the result.
+      <ToolIntro title="DNSSEC validation">
+        Check the chain of trust for a domain or a specific record.
       </ToolIntro>
       <form className="workbench-form" onSubmit={(event) => void submit(event)}>
         <div className="field-group field-wide">
@@ -653,6 +648,7 @@ export function DnssecPage() {
           </button>
         </div>
       </form>
+      <DnssecReplay />
       <div className="run-status" aria-live="polite">
         {state === 'loading'
           ? 'The bounded root-to-name validation chain is in progress.'
@@ -690,11 +686,7 @@ export function DnssecPage() {
               )}
             </div>
           </div>
-          <p>
-            The evidence bundle contains complete raw DNS packets, decoded questions, resolver
-            names and endpoints, and capture times. Copying it, saving a local snapshot, or
-            sharing that snapshot exposes those details to the destination or recipient.
-          </p>
+          <p>Exports include the queried names, resolver and DNS packets.</p>
           <article className="conclusion-panel">
             <StatusBadge tone={stateTone(report.state)}>{stateLabel(report.state)}</StatusBadge>
             <p>{report.explanation}</p>
@@ -727,16 +719,20 @@ export function DnssecPage() {
           {report.application === undefined ? null : (
             <ApplicationDetails value={report.application} />
           )}
-          <article className="result-panel">
-            <h3>Root trust-anchor provenance</h3>
+          <details className="method-note">
+            <summary>Root trust anchors</summary>
             <dl className="metadata-grid">
               <div>
                 <dt>IANA source update</dt>
                 <dd>{report.trustAnchorSource.sourceUpdated}</dd>
               </div>
               <div>
-                <dt>Last checked</dt>
+                <dt>Bundled on</dt>
                 <dd>{report.trustAnchorSource.retrievedAt}</dd>
+              </div>
+              <div>
+                <dt>Signed IANA data verified</dt>
+                <dd>{report.trustAnchorSource.verifiedAt}</dd>
               </div>
               <div>
                 <dt>Maintenance state</dt>
@@ -771,18 +767,15 @@ export function DnssecPage() {
                 <dd>{Math.ceil(evidenceOctets / 1024).toLocaleString()} KiB</dd>
               </div>
             </dl>
-            <p className="detail-note">
-              The maintenance command downloads the current IANA XML and detached signature,
-              verifies the named signer through the reviewed ICANN root certificate committed
-              with ZoneSkein, and fails if the current anchor set differs from the committed
-              copy. Runtime validation makes no extra web request for anchor data.
-            </p>
-          </article>
-          {report.steps.map((step) => (
-            <StepDetails key={step.zone} step={step} />
-          ))}
-          <article className="result-panel">
-            <h3>Captured DNS evidence</h3>
+          </details>
+          <details className="method-note">
+            <summary>Chain step details</summary>
+            {report.steps.map((step) => (
+              <StepDetails key={step.zone} step={step} />
+            ))}
+          </details>
+          <details className="method-note">
+            <summary>Captured DNS evidence</summary>
             <div
               className="table-scroll"
               tabIndex={0}
@@ -832,7 +825,7 @@ export function DnssecPage() {
                 </tbody>
               </table>
             </div>
-          </article>
+          </details>
           <details className="method-note">
             <summary>Validation method and boundaries</summary>
             <p>

@@ -1,3 +1,5 @@
+export const MAX_GRAPH_NODES = 160;
+export const MAX_GRAPH_LINKS = 320;
 export const EVIDENCE_BUNDLE_SCHEMA = 'zoneskein-evidence-v1' as const;
 
 export type EvidenceBundleStatus = 'complete' | 'partial' | 'unavailable';

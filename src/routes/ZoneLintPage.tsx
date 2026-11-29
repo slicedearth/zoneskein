@@ -146,10 +146,7 @@ export function ZoneLintPage() {
 
   return (
     <div className="tool-page">
-      <ToolIntro eyebrow="Zone-snippet linter" title="Catch the snags before you publish.">
-        Parse a practical, recoverable subset of zone-file syntax locally. Your original text
-        stays untouched; ZoneSkein offers individual corrections only when they are unambiguous.
-      </ToolIntro>
+      <ToolIntro title="Zone Lint">Check a zone file and review suggested fixes.</ToolIntro>
       <form className="workbench-form zone-form" onSubmit={(event) => void lint(event)}>
         <div className="field-group field-wide zone-source">
           <label htmlFor="zone-source">Zone snippet</label>
@@ -289,6 +286,64 @@ export function ZoneLintPage() {
               )}
             </div>
           </div>
+          {diagnostics.length > 0 && (
+            <article className="result-panel">
+              <h3>Diagnostics</h3>
+              <div
+                className="table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Zone lint diagnostics"
+              >
+                <table>
+                  <caption>Zone lint diagnostics</caption>
+                  <thead>
+                    <tr>
+                      <th>Severity</th>
+                      <th>Location</th>
+                      <th>Rule</th>
+                      <th>Explanation</th>
+                      <th>Suggested correction</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {diagnostics.map((item, index) => (
+                      <tr
+                        key={`${item.rule}-${String(item.line)}-${String(item.column)}-${String(index)}`}
+                      >
+                        <td>
+                          <StatusBadge tone={tone(item.severity)}>{item.severity}</StatusBadge>
+                        </td>
+                        <td>
+                          {item.line}:{item.column}
+                        </td>
+                        <td>
+                          <code>{item.rule}</code>
+                        </td>
+                        <td>
+                          <bdi className="technical-value" dir="ltr">
+                            {escapeTechnicalText(item.message)}
+                          </bdi>
+                        </td>
+                        <td>
+                          {item.suggestion === undefined ? (
+                            '—'
+                          ) : (
+                            <div className="suggestion">
+                              <code className="technical-value" dir="ltr">
+                                {escapeTechnicalText(item.suggestion)}
+                              </code>
+                              <CopyButton text={escapeTechnicalText(item.suggestion)} />
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          )}
           {digestReport === null ? null : (
             <article className="result-panel">
               <div className="result-heading">
@@ -421,68 +476,9 @@ export function ZoneLintPage() {
               )}
             </article>
           )}
-          <article className="result-panel">
-            <h3>Diagnostics</h3>
-            {diagnostics.length === 0 ? (
-              <p className="empty-note">No rule fired for this supported syntax subset.</p>
-            ) : (
-              <div
-                className="table-scroll"
-                tabIndex={0}
-                role="region"
-                aria-label="Zone lint diagnostics"
-              >
-                <table>
-                  <caption>Zone lint diagnostics</caption>
-                  <thead>
-                    <tr>
-                      <th>Severity</th>
-                      <th>Location</th>
-                      <th>Rule</th>
-                      <th>Explanation</th>
-                      <th>Suggested correction</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {diagnostics.map((item, index) => (
-                      <tr
-                        key={`${item.rule}-${String(item.line)}-${String(item.column)}-${String(index)}`}
-                      >
-                        <td>
-                          <StatusBadge tone={tone(item.severity)}>{item.severity}</StatusBadge>
-                        </td>
-                        <td>
-                          {item.line}:{item.column}
-                        </td>
-                        <td>
-                          <code>{item.rule}</code>
-                        </td>
-                        <td>
-                          <bdi className="technical-value" dir="ltr">
-                            {escapeTechnicalText(item.message)}
-                          </bdi>
-                        </td>
-                        <td>
-                          {item.suggestion === undefined ? (
-                            '—'
-                          ) : (
-                            <div className="suggestion">
-                              <code className="technical-value" dir="ltr">
-                                {escapeTechnicalText(item.suggestion)}
-                              </code>
-                              <CopyButton text={escapeTechnicalText(item.suggestion)} />
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </article>
-          <article className="result-panel">
-            <h3>Parsed records</h3>
+
+          <details className="result-panel">
+            <summary>Parsed records ({document.records.length})</summary>
             {document.records.length === 0 ? (
               <p className="empty-note">No records could be parsed.</p>
             ) : (
@@ -527,7 +523,7 @@ export function ZoneLintPage() {
                 </table>
               </div>
             )}
-          </article>
+          </details>
           <details className="method-note">
             <summary>Supported syntax and conclusion limits</summary>
             <p>
