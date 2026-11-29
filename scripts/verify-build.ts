@@ -32,10 +32,11 @@ if (
 const output = join(root, 'dist');
 const functionsDirectory = join(root, 'netlify', 'functions');
 const MAX_FILES = 160;
-const MAX_TOTAL_OCTETS = 7 * 1024 * 1024;
+// Lookup ships the ICANN suffix rules in its bundle and their text in the archive.
+const MAX_TOTAL_OCTETS = 7 * 1024 * 1024 + 96 * 1024;
 const MAX_SINGLE_ASSET_OCTETS = 512 * 1024;
 const MAX_FUNCTION_SOURCE_OCTETS = 64 * 1024;
-const MAX_SOURCE_ARCHIVE_OCTETS = 5 * 1024 * 1024;
+const MAX_SOURCE_ARCHIVE_OCTETS = 5 * 1024 * 1024 + 32 * 1024;
 const HASHED_ASSET_NAME = /^assets\/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.(?:css|js|woff2)$/u;
 const REQUIRED_ROOT_FILES = new Set([
   'LICENSE',

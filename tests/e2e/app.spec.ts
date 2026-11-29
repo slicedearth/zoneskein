@@ -18,7 +18,8 @@ async function allowCors(route: Route): Promise<boolean> {
   return true;
 }
 
-async function mockDns(page: Page, difference = false, recordCount = 1): Promise<void> {
+async function mockDns(page: Page, difference = false, recordCount = 1): Promise<string[]> {
+  const questions: string[] = [];
   await page.route('**/dns-query*', async (route) => {
     if (await allowCors(route)) return;
     const request = route.request();
@@ -51,6 +52,7 @@ async function mockDns(page: Page, difference = false, recordCount = 1): Promise
       throw new Error('Expected RFC 8467 all-zero query padding.');
     const question = query.questions?.[0];
     if (question === undefined) throw new Error('Expected one DNS question.');
+    questions.push(`${question.name.replace(/\.$/u, '')} ${question.type}`);
     const answers =
       question.type === 'A'
         ? Array.from({ length: recordCount }, (_, index) => ({
@@ -80,6 +82,7 @@ async function mockDns(page: Page, difference = false, recordCount = 1): Promise
       status: 200,
     });
   });
+  return questions;
 }
 
 const STATIC_ROUTES = [
@@ -618,4 +621,30 @@ test('a handset can open a tool from the compact menu', async ({ page }) => {
   await expect(page).toHaveURL(/\/dnssec\/$/u);
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(nav).toBeHidden();
+});
+
+test('common names hide for a typed subdomain and prepare one exact DNS owner locally', async ({
+  page,
+}) => {
+  const questions = await mockDns(page);
+  await page.goto('/lookup/');
+  const name = page.getByLabel('DNS name', { exact: true });
+  const shortcuts = page.getByText('Common names', { exact: true });
+  await name.fill('mail.example.com.au');
+  await expect(shortcuts).toHaveCount(0);
+  await expect(name).toHaveValue('mail.example.com.au');
+
+  await name.fill('example.com.au');
+  await shortcuts.click();
+  await page.getByRole('button', { name: 'DMARC', exact: true }).click();
+  await expect(name).toHaveValue('_dmarc.example.com.au');
+  await expect(name).toBeFocused();
+  await expect(shortcuts).toHaveCount(0);
+  expect(questions).toEqual([]);
+
+  await page.getByRole('button', { name: 'Inspect records', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Lookup results for _dmarc.example.com.au' }),
+  ).toBeVisible();
+  expect(questions).toEqual(['_dmarc.example.com.au TXT']);
 });

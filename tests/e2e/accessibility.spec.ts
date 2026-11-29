@@ -415,6 +415,17 @@ test('every static route reflows without document-level horizontal scrolling', a
   }
 });
 
+test('the common-name shortcuts and DKIM selector reflow in both palettes', async ({
+  page,
+}) => {
+  await page.goto('/lookup/');
+  await page.getByLabel('DNS name', { exact: true }).fill('example.com.au');
+  await page.getByText('Common names', { exact: true }).click();
+  await page.getByRole('button', { name: 'DKIM key' }).click();
+  await expect(page.getByLabel('DKIM selector')).toBeVisible();
+  await auditPopulated(page);
+});
+
 test('a populated lookup remains accessible and bounded across target widths', async ({
   page,
 }) => {

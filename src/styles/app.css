@@ -3541,6 +3541,42 @@ details {
 .lookup-export-options {
   margin-block: 0.4rem;
 }
+
+.lookup-shortcuts {
+  margin: 0;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--surface-soft);
+}
+
+.lookup-shortcuts > summary {
+  display: list-item;
+  min-height: 44px;
+  padding-block: 0.65rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.lookup-shortcut-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-block: 0.15rem 0.65rem;
+}
+
+.lookup-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.55rem;
+  padding-block: 0.25rem 0.65rem;
+}
+
+.lookup-selector .field-group {
+  flex: 1 1 12rem;
+}
+
 @media (pointer: coarse) {
   .lookup-results summary,
   .more-types summary {

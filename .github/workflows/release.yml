@@ -61,9 +61,9 @@ jobs:
           sha256sum "$ARCHIVE_FILE" "$NETLIFY_ARCHIVE_FILE" "$SOURCE_ARCHIVE_FILE" "$SBOM_FILE" > SHA256SUMS
           test "$(wc -l < SHA256SUMS)" -eq 4
           sha256sum --check SHA256SUMS
-          test "$(wc -c < "$ARCHIVE_FILE")" -le 4194304
+          test "$(wc -c < "$ARCHIVE_FILE")" -le 6291456
           test "$(wc -c < "$NETLIFY_ARCHIVE_FILE")" -le 8388608
-          test "$(wc -c < "$SOURCE_ARCHIVE_FILE")" -le 4194304
+          test "$(wc -c < "$SOURCE_ARCHIVE_FILE")" -le 5275648
           test "$(wc -c < "$SBOM_FILE")" -le 4194304
           jq -e '.bomFormat == "CycloneDX" and (.components | type == "array")' "$SBOM_FILE" >/dev/null
       - name: Transfer unprivileged release files

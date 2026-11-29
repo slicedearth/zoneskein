@@ -2,11 +2,13 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CopyButton } from '../components/CopyButton';
 import { LookupAnswers, type LookupObservation } from '../components/LookupAnswers';
+import { LookupShortcuts } from '../components/LookupShortcuts';
 import { observedAnswer, queryFailureLabels } from '../core/dns/response-view';
 import { RecordTable } from '../components/RecordTable';
 import { SnapshotButton } from '../components/SnapshotButton';
 import { StatusBadge } from '../components/StatusBadge';
 import { ToolIntro } from '../components/ToolIntro';
+import { commonLookupDomain } from '../core/dns/lookup-presets';
 import { validateDnsName } from '../core/dns/names';
 import { useDomainThread } from '../core/domain-thread';
 import { bindRecord, recordDataText } from '../core/dns/presentation';
@@ -22,6 +24,7 @@ import {
   type DnsResponse,
   type ResolverDefinition,
   type ResolverId,
+  type ValidatedDnsName,
 } from '../core/dns/types';
 import { DnsQueryRun } from '../core/doh/query-run';
 import {
@@ -484,6 +487,7 @@ export function LookupPage() {
   const [showEvidence, setShowEvidence] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState(() => domainThread.domain?.display ?? '');
   const [selectedTypes, setSelectedTypes] = useState<Set<DnsRecordType>>(
     () => new Set(DEFAULT_RECORD_TYPES),
@@ -494,6 +498,10 @@ export function LookupPage() {
   const [completedRun, setCompletedRun] = useState<CompletedLookupRun | null>(null);
   const [localError, setLocalError] = useState('');
   const activeRun = useRef<DnsQueryRun | null>(null);
+  const shortcutDomain = useMemo(
+    () => (selectedTypes.has('PTR') ? null : commonLookupDomain(input)),
+    [input, selectedTypes],
+  );
 
   const selected = useMemo(
     () => DNS_RECORD_TYPES.filter((type) => selectedTypes.has(type)),
@@ -569,6 +577,13 @@ export function LookupPage() {
   function resetRecordTypes() {
     invalidateRun();
     setSelectedTypes(new Set(DEFAULT_RECORD_TYPES));
+  }
+
+  function applyShortcut(name: ValidatedDnsName, types: readonly DnsRecordType[]) {
+    invalidateRun();
+    setInput(name.display);
+    setSelectedTypes(new Set(types));
+    nameInput.current?.focus();
   }
 
   async function submit(event: React.SyntheticEvent<HTMLFormElement>) {
@@ -691,6 +706,7 @@ export function LookupPage() {
           <input
             id="lookup-name"
             name="name"
+            ref={nameInput}
             value={input}
             onChange={(event) => {
               invalidateRun();
@@ -702,6 +718,13 @@ export function LookupPage() {
             autoCorrect="off"
             spellCheck={false}
           />
+          {shortcutDomain === null ? null : (
+            <LookupShortcuts
+              key={shortcutDomain.absolute}
+              domain={shortcutDomain}
+              onUse={applyShortcut}
+            />
+          )}
         </div>
         <div className="field-group">
           <label htmlFor="resolver">Resolver</label>

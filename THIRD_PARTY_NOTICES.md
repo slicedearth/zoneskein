@@ -70,6 +70,10 @@ ZoneSkein’s original source is AGPL-3.0-only. The packages below are separate 
 
 ## Licence texts
 
+### Public Suffix List
+
+The Lookup shortcuts use the ICANN rules from the [Public Suffix List](https://publicsuffix.org/list/), under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). The source snapshot and licence notice are in `src/core/dns/public-suffix-icann.txt`. The bundled rules are converted to ASCII and do not include the private section.
+
 ### Bricolage Grotesque and Atkinson Hyperlegible Next font software
 
 Copyright 2022 The Bricolage Grotesque Project Authors

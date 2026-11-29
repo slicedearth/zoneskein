@@ -111,6 +111,80 @@ describe('DNS record explorer', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['www', 'www.Example.COM.AU.', ['A', 'AAAA', 'CNAME']],
+    ['mail', 'mail.Example.COM.AU.', ['A', 'AAAA', 'CNAME']],
+    ['Mail routing (MX)', 'Example.COM.AU.', ['MX']],
+    ['DMARC', '_dmarc.Example.COM.AU.', ['TXT']],
+  ] as const)(
+    'prepares %s locally and keeps the query editable',
+    async (label, expectedName, types) => {
+      const fetchMock = vi.fn<typeof fetch>();
+      vi.stubGlobal('fetch', fetchMock);
+      const user = userEvent.setup();
+      render(<LookupPage />);
+
+      const input = screen.getByLabelText('DNS name');
+      await user.type(input, 'Example.COM.AU.');
+      await user.click(screen.getByText('Common names', { selector: 'summary' }));
+      await user.click(screen.getByRole('button', { name: label }));
+      expect(input).toHaveValue(expectedName);
+      expect(input).toHaveFocus();
+
+      await user.click(screen.getByText(/^More types/u, { selector: 'summary' }));
+      const selected = screen.getAllByRole('checkbox', { checked: true });
+      expect(selected).toHaveLength(types.length);
+      for (const type of types) {
+        expect(screen.getByRole('checkbox', { name: type })).toBeChecked();
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+      if (label !== 'Mail routing (MX)')
+        expect(screen.queryByText('Common names')).not.toBeInTheDocument();
+    },
+  );
+
+  it('requires a valid DKIM selector and prepares its name without submitting the form', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+    const input = screen.getByLabelText('DNS name');
+    await user.type(input, 'example.org');
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+    await user.click(screen.getByRole('button', { name: 'DKIM key' }));
+    const selector = screen.getByLabelText('DKIM selector');
+    await user.type(selector, '*{Enter}');
+    expect(screen.getByRole('alert')).toBeVisible();
+    expect(input).toHaveValue('example.org');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.clear(selector);
+    await user.type(selector, 'rollover.2026{Enter}');
+    expect(input).toHaveValue('rollover.2026._domainkey.example.org');
+    expect(input).toHaveFocus();
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'TXT' })).toBeChecked();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves a manually entered subdomain unchanged and permits an explicit lookup for it', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(answerResponse('mail.example.org.'));
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+    await user.type(screen.getByLabelText('DNS name'), 'mail.example.org');
+    expect(screen.queryByText('Common names')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    for (const type of ['AAAA', 'MX', 'TXT']) {
+      await user.click(screen.getByRole('checkbox', { name: type }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Inspect records' }));
+    expect(await screen.findByText('192.0.2.25')).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('offers one automatic Quad9 choice with its fallback privacy disclosure', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);
