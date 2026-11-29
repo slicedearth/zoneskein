@@ -623,7 +623,7 @@ test('a handset can open a tool from the compact menu', async ({ page }) => {
   await expect(nav).toBeHidden();
 });
 
-test('common names hide for a typed subdomain and prepare one exact DNS owner locally', async ({
+test('common names can be switched and cleared without rewriting typed subdomains', async ({
   page,
 }) => {
   const questions = await mockDns(page);
@@ -636,15 +636,32 @@ test('common names hide for a typed subdomain and prepare one exact DNS owner lo
 
   await name.fill('example.com.au');
   await shortcuts.click();
+  await page.getByRole('button', { name: 'www', exact: true }).click();
+  await expect(name).toHaveValue('www.example.com.au');
+  const mail = page.getByRole('button', { name: 'mail', exact: true });
+  await mail.click();
+  await expect(name).toHaveValue('mail.example.com.au');
+  await expect(mail).toHaveAttribute('aria-pressed', 'true');
+  const clearShortcut = page.getByRole('button', { name: 'Clear shortcut', exact: true });
+  await clearShortcut.click();
+  await expect(name).toHaveValue('example.com.au');
+  await expect(mail).toHaveAttribute('aria-pressed', 'false');
+
   await page.getByRole('button', { name: 'DMARC', exact: true }).click();
   await expect(name).toHaveValue('_dmarc.example.com.au');
   await expect(name).toBeFocused();
-  await expect(shortcuts).toHaveCount(0);
+  await expect(clearShortcut).toBeVisible();
   expect(questions).toEqual([]);
 
   await page.getByRole('button', { name: 'Inspect records', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Lookup results for _dmarc.example.com.au' }),
   ).toBeVisible();
+  expect(questions).toEqual(['_dmarc.example.com.au TXT']);
+
+  await page.getByRole('button', { name: 'Edit query', exact: true }).click();
+  await clearShortcut.click();
+  await expect(name).toHaveValue('example.com.au');
+  await expect(shortcuts).toBeVisible();
   expect(questions).toEqual(['_dmarc.example.com.au TXT']);
 });

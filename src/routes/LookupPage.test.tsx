@@ -127,9 +127,13 @@ describe('DNS record explorer', () => {
       const input = screen.getByLabelText('DNS name');
       await user.type(input, 'Example.COM.AU.');
       await user.click(screen.getByText('Common names', { selector: 'summary' }));
-      await user.click(screen.getByRole('button', { name: label }));
+      const shortcut = screen.getByRole('button', { name: label });
+      await user.click(shortcut);
       expect(input).toHaveValue(expectedName);
       expect(input).toHaveFocus();
+      expect(shortcut).toBeVisible();
+      expect(shortcut).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Clear shortcut' })).toBeVisible();
 
       await user.click(screen.getByText(/^More types/u, { selector: 'summary' }));
       const selected = screen.getAllByRole('checkbox', { checked: true });
@@ -138,10 +142,46 @@ describe('DNS record explorer', () => {
         expect(screen.getByRole('checkbox', { name: type })).toBeChecked();
       }
       expect(fetchMock).not.toHaveBeenCalled();
-      if (label !== 'Mail routing (MX)')
-        expect(screen.queryByText('Common names')).not.toBeInTheDocument();
     },
   );
+
+  it('switches shortcuts relative to the original input and restores customised types on deselection', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+
+    const input = screen.getByLabelText('DNS name');
+    const name = 'Example.COM.AU.';
+    await user.type(input, name);
+    await user.click(screen.getByRole('checkbox', { name: 'TXT' }));
+    await user.click(screen.getByText(/^More types/u, { selector: 'summary' }));
+    const https = screen.getByRole('checkbox', { name: 'HTTPS' });
+    await user.click(https);
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+
+    const www = screen.getByRole('button', { name: 'www' });
+    const mail = screen.getByRole('button', { name: 'mail' });
+    const routing = screen.getByRole('button', { name: 'Mail routing (MX)' });
+    await user.click(www);
+    await user.click(mail);
+    expect(input).toHaveValue(`mail.${name}`);
+    expect(www).toHaveAttribute('aria-pressed', 'false');
+    expect(mail).toHaveAttribute('aria-pressed', 'true');
+    await user.click(routing);
+    expect(input).toHaveValue(name);
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    await user.click(routing);
+    expect(input).toHaveValue(name);
+    expect(input).toHaveFocus();
+    expect(routing).toHaveAttribute('aria-pressed', 'false');
+    expect(https).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'MX' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'TXT' })).not.toBeChecked();
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'Clear shortcut' })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it('requires a valid DKIM selector and prepares its name without submitting the form', async () => {
     const fetchMock = vi.fn<typeof fetch>();
@@ -164,6 +204,37 @@ describe('DNS record explorer', () => {
     expect(input).toHaveFocus();
     expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
     expect(screen.getByRole('checkbox', { name: 'TXT' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'DKIM key selected' })).toBeVisible();
+    expect(selector).not.toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear shortcut' }));
+    expect(input).toHaveValue('example.org');
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'DKIM key' })).toBeVisible();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('treats a manually edited shortcut as a typed name instead of retaining its original domain', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(<LookupPage />);
+
+    const input = screen.getByLabelText('DNS name');
+    await user.type(input, 'example.org');
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+    await user.click(screen.getByRole('button', { name: 'www' }));
+    await user.type(input, 'mail.', { initialSelectionStart: 0, initialSelectionEnd: 4 });
+    expect(input).toHaveValue('mail.example.org');
+    expect(screen.queryByText('Common names')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'A' })).toBeChecked();
+
+    await user.clear(input);
+    await user.type(input, 'example.net');
+    await user.click(screen.getByText('Common names', { selector: 'summary' }));
+    await user.click(screen.getByRole('button', { name: 'DMARC' }));
+    expect(input).toHaveValue('_dmarc.example.net');
+    await user.click(screen.getByRole('button', { name: 'Clear shortcut' }));
+    expect(input).toHaveValue('example.net');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

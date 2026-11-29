@@ -421,6 +421,8 @@ test('the common-name shortcuts and DKIM selector reflow in both palettes', asyn
   await page.goto('/lookup/');
   await page.getByLabel('DNS name', { exact: true }).fill('example.com.au');
   await page.getByText('Common names', { exact: true }).click();
+  await page.getByRole('button', { name: 'www', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Clear shortcut' })).toBeVisible();
   await page.getByRole('button', { name: 'DKIM key' }).click();
   await expect(page.getByLabel('DKIM selector')).toBeVisible();
   await auditPopulated(page);

@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CopyButton } from '../components/CopyButton';
 import { LookupAnswers, type LookupObservation } from '../components/LookupAnswers';
-import { LookupShortcuts } from '../components/LookupShortcuts';
+import { LookupShortcuts, type LookupShortcutLabel } from '../components/LookupShortcuts';
 import { observedAnswer, queryFailureLabels } from '../core/dns/response-view';
 import { RecordTable } from '../components/RecordTable';
 import { SnapshotButton } from '../components/SnapshotButton';
@@ -69,6 +69,12 @@ interface CompletedLookupRun {
   readonly completedAt: string;
   readonly descriptor: LookupRunDescriptor;
   readonly results: readonly QueryResult[];
+}
+
+interface AppliedLookupShortcut {
+  readonly label: LookupShortcutLabel;
+  readonly originalInput: string;
+  readonly originalTypes: ReadonlySet<DnsRecordType>;
 }
 
 type RunState = 'idle' | 'loading' | 'success' | 'partial' | 'error' | 'cancelled';
@@ -489,18 +495,21 @@ export function LookupPage() {
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState(() => domainThread.domain?.display ?? '');
-  const [selectedTypes, setSelectedTypes] = useState<Set<DnsRecordType>>(
+  const [selectedTypes, setSelectedTypes] = useState<ReadonlySet<DnsRecordType>>(
     () => new Set(DEFAULT_RECORD_TYPES),
   );
+  const [shortcut, setShortcut] = useState<AppliedLookupShortcut | null>(null);
   const [resolverId, setResolverId] = useState<SelectableResolverId>('google');
   const [compare, setCompare] = useState(false);
   const [state, setState] = useState<RunState>('idle');
   const [completedRun, setCompletedRun] = useState<CompletedLookupRun | null>(null);
   const [localError, setLocalError] = useState('');
   const activeRun = useRef<DnsQueryRun | null>(null);
+  const shortcutInput = shortcut?.originalInput ?? input;
+  const reverseLookup = selectedTypes.has('PTR');
   const shortcutDomain = useMemo(
-    () => (selectedTypes.has('PTR') ? null : commonLookupDomain(input)),
-    [input, selectedTypes],
+    () => (reverseLookup ? null : commonLookupDomain(shortcutInput)),
+    [reverseLookup, shortcutInput],
   );
 
   const selected = useMemo(
@@ -547,6 +556,7 @@ export function LookupPage() {
 
   function toggleType(type: DnsRecordType) {
     invalidateRun();
+    if (type === 'PTR') setShortcut(null);
     setSelectedTypes((current) => {
       if (type === 'PTR') return current.has('PTR') ? new Set() : new Set(['PTR']);
       const next = current.has('PTR') ? new Set<DnsRecordType>() : new Set(current);
@@ -579,10 +589,28 @@ export function LookupPage() {
     setSelectedTypes(new Set(DEFAULT_RECORD_TYPES));
   }
 
-  function applyShortcut(name: ValidatedDnsName, types: readonly DnsRecordType[]) {
+  function applyShortcut(
+    label: LookupShortcutLabel,
+    name: ValidatedDnsName,
+    types: readonly DnsRecordType[],
+  ) {
     invalidateRun();
+    setShortcut({
+      label,
+      originalInput: shortcutInput,
+      originalTypes: shortcut?.originalTypes ?? selectedTypes,
+    });
     setInput(name.display);
     setSelectedTypes(new Set(types));
+    nameInput.current?.focus();
+  }
+
+  function clearShortcut() {
+    if (shortcut === null) return;
+    invalidateRun();
+    setInput(shortcut.originalInput);
+    setSelectedTypes(shortcut.originalTypes);
+    setShortcut(null);
     nameInput.current?.focus();
   }
 
@@ -687,6 +715,7 @@ export function LookupPage() {
 
   function clearQueryAndResults() {
     invalidateRun();
+    setShortcut(null);
     setInput('');
   }
 
@@ -700,9 +729,7 @@ export function LookupPage() {
         onSubmit={(event) => void submit(event)}
       >
         <div className="field-group field-wide">
-          <label htmlFor="lookup-name">
-            DNS name{selectedTypes.has('PTR') ? ' or IP address' : ''}
-          </label>
+          <label htmlFor="lookup-name">DNS name{reverseLookup ? ' or IP address' : ''}</label>
           <input
             id="lookup-name"
             name="name"
@@ -710,9 +737,10 @@ export function LookupPage() {
             value={input}
             onChange={(event) => {
               invalidateRun();
+              setShortcut(null);
               setInput(event.currentTarget.value);
             }}
-            placeholder={selectedTypes.has('PTR') ? '2001:db8::1' : 'example.com'}
+            placeholder={reverseLookup ? '2001:db8::1' : 'example.com'}
             maxLength={2048}
             autoCapitalize="none"
             autoCorrect="off"
@@ -722,7 +750,9 @@ export function LookupPage() {
             <LookupShortcuts
               key={shortcutDomain.absolute}
               domain={shortcutDomain}
+              selected={shortcut?.label ?? null}
               onUse={applyShortcut}
+              onClear={clearShortcut}
             />
           )}
         </div>

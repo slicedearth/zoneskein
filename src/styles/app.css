@@ -3565,6 +3565,14 @@ details {
   padding-block: 0.15rem 0.65rem;
 }
 
+.lookup-shortcut-buttons .quiet-button:is([aria-pressed='true'], [data-selected]) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .lookup-selector {
   display: flex;
   flex-wrap: wrap;

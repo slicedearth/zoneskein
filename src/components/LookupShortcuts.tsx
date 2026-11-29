@@ -1,23 +1,47 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { validateDkimSelector } from '../core/dkim/parser';
 import { COMMON_LOOKUP_PRESETS } from '../core/dns/lookup-presets';
 import { validateDnsName } from '../core/dns/names';
 import type { DnsRecordType, ValidatedDnsName } from '../core/dns/types';
 
+const DKIM_LABEL = 'DKIM key';
+export type LookupShortcutLabel =
+  (typeof COMMON_LOOKUP_PRESETS)[number]['label'] | typeof DKIM_LABEL;
+
 interface LookupShortcutsProps {
   readonly domain: ValidatedDnsName;
-  readonly onUse: (name: ValidatedDnsName, types: readonly DnsRecordType[]) => void;
+  readonly selected: LookupShortcutLabel | null;
+  readonly onUse: (
+    label: LookupShortcutLabel,
+    name: ValidatedDnsName,
+    types: readonly DnsRecordType[],
+  ) => void;
+  readonly onClear: () => void;
 }
 
-export function LookupShortcuts({ domain, onUse }: LookupShortcutsProps) {
-  const disclosure = useRef<HTMLDetailsElement>(null);
+export function LookupShortcuts({ domain, selected, onUse, onClear }: LookupShortcutsProps) {
   const [showDkim, setShowDkim] = useState(false);
   const [selector, setSelector] = useState('');
   const [error, setError] = useState('');
   const id = useId();
 
-  function prepareName(prefix: string, types: readonly DnsRecordType[]) {
+  function resetSelector() {
+    setShowDkim(false);
+    setSelector('');
+    setError('');
+  }
+
+  function clearShortcut() {
+    onClear();
+    resetSelector();
+  }
+
+  function prepareName(
+    label: LookupShortcutLabel,
+    prefix: string,
+    types: readonly DnsRecordType[],
+  ) {
     const name = validateDnsName(
       prefix === '' ? domain.display : `${prefix}.${domain.display}`,
     );
@@ -25,11 +49,8 @@ export function LookupShortcuts({ domain, onUse }: LookupShortcutsProps) {
       setError(name.error.message);
       return;
     }
-    onUse(name.value, types);
-    if (disclosure.current !== null) disclosure.current.open = false;
-    setShowDkim(false);
-    setSelector('');
-    setError('');
+    onUse(label, name.value, types);
+    resetSelector();
   }
 
   function prepareDkim() {
@@ -38,11 +59,11 @@ export function LookupShortcuts({ domain, onUse }: LookupShortcutsProps) {
       setError(selectorError);
       return;
     }
-    prepareName(`${selector.trim()}._domainkey`, ['TXT']);
+    prepareName(DKIM_LABEL, `${selector.trim()}._domainkey`, ['TXT']);
   }
 
   return (
-    <details className="lookup-shortcuts" ref={disclosure}>
+    <details className="lookup-shortcuts">
       <summary>Common names</summary>
       <div className="lookup-shortcut-buttons">
         {COMMON_LOOKUP_PRESETS.map(({ label, prefix, types }) => (
@@ -50,7 +71,10 @@ export function LookupShortcuts({ domain, onUse }: LookupShortcutsProps) {
             className="quiet-button"
             type="button"
             key={label}
-            onClick={() => prepareName(prefix, types)}
+            aria-pressed={selected === label}
+            onClick={() =>
+              selected === label ? clearShortcut() : prepareName(label, prefix, types)
+            }
           >
             {label}
           </button>
@@ -58,6 +82,8 @@ export function LookupShortcuts({ domain, onUse }: LookupShortcutsProps) {
         <button
           className="quiet-button"
           type="button"
+          data-selected={selected === DKIM_LABEL ? '' : undefined}
+          aria-label={selected === DKIM_LABEL ? `${DKIM_LABEL} selected` : undefined}
           aria-controls={`${id}-dkim`}
           aria-expanded={showDkim}
           onClick={() => {
@@ -65,8 +91,13 @@ export function LookupShortcuts({ domain, onUse }: LookupShortcutsProps) {
             setError('');
           }}
         >
-          DKIM key
+          {DKIM_LABEL}
         </button>
+        {selected === null ? null : (
+          <button className="quiet-button" type="button" onClick={clearShortcut}>
+            Clear shortcut
+          </button>
+        )}
       </div>
       <div className="lookup-selector" id={`${id}-dkim`} hidden={!showDkim}>
         <div className="field-group">
