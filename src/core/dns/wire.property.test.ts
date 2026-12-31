@@ -1,5 +1,5 @@
 import { encode, type Packet } from '@dnsquery/dns-packet';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { DnsMessage } from './types';
@@ -102,8 +102,8 @@ function expectBoundedMessage(message: DnsMessage, input: Uint8Array): void {
 }
 
 describe('DNS wire decoder properties', () => {
-  it('decodes or rejects bounded wire input deterministically without mutating it', () => {
-    fc.assert(
+  it('decodes or rejects bounded wire input deterministically without mutating it', async () => {
+    await fc.assert(
       fc.property(wireInputArbitrary, (bytes) => {
         const original = bytes.slice();
         const first = decodeOutcome(bytes);

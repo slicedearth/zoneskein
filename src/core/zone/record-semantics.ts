@@ -37,8 +37,7 @@ export function compareRecordConfidence(
   const sameType = before.type === after.type && before.className === after.className;
   const beforeOwner = canonicalMasterName(before.owner);
   const afterOwner = canonicalMasterName(after.owner);
-  const sameOwner =
-    beforeOwner !== null && afterOwner !== null && beforeOwner.absolute === afterOwner.absolute;
+  const sameOwner = beforeOwner !== null && beforeOwner.absolute === afterOwner?.absolute;
   const boundaries = (record: ZoneRecord) =>
     JSON.stringify(record.rdata.map((token) => new TextEncoder().encode(token.value).length));
   const txtChunksDiffer =

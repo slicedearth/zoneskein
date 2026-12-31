@@ -51,30 +51,37 @@ describe('application shell', () => {
     expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms/');
   });
 
-  it('offers a keyboard-operable theme control', async () => {
+  it('follows the system theme and switches both ways from the keyboard', async () => {
     const user = userEvent.setup();
+    const startsLight = window.matchMedia('(prefers-color-scheme: light)').matches;
     const themeColour = document.createElement('meta');
     themeColour.name = 'theme-color';
-    themeColour.content = '#17102f';
     document.head.append(themeColour);
-    render(<App />);
-
-    const control = screen.getByRole('button', {
-      name: 'Theme: Dark',
-    });
-    expect(control).toHaveTextContent('Theme: Dark');
-    expect(control).toHaveAccessibleDescription('Switch to light theme');
-    await user.click(control);
-
-    expect(
-      screen.getByRole('button', {
-        name: 'Theme: Light',
-      }),
-    ).toHaveTextContent('Theme: Light');
-    expect(control).toHaveAccessibleDescription('Switch to dark theme');
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-    expect(themeColour).toHaveAttribute('content', '#fff3dc');
-    themeColour.remove();
+    try {
+      render(<App />);
+      const control = screen.getByRole('button', { name: /^Theme:/u });
+      function expectTheme(light: boolean) {
+        const label = light ? 'Theme: Light' : 'Theme: Dark';
+        expect(control).toHaveAccessibleName(label);
+        expect(control).toHaveTextContent(label);
+        expect(control).toHaveAccessibleDescription(
+          light ? 'Switch to dark theme' : 'Switch to light theme',
+        );
+        expect(document.documentElement).toHaveAttribute(
+          'data-theme',
+          light ? 'light' : 'dark',
+        );
+        expect(themeColour).toHaveAttribute('content', light ? '#fff3dc' : '#17102f');
+      }
+      expectTheme(startsLight);
+      control.focus();
+      await user.keyboard('{Enter}');
+      expectTheme(!startsLight);
+      await user.keyboard(' ');
+      expectTheme(startsLight);
+    } finally {
+      themeColour.remove();
+    }
   });
 
   it('groups tools into native, keyboard-operable navigation disclosures', async () => {

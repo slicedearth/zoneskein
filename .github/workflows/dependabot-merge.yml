@@ -1,0 +1,98 @@
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: ['End-to-end tests']
+    types: [completed]
+    branches: ['dependabot/**']
+  schedule:
+    - cron: '37 20 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List eligible updates without merging
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: dependabot-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.repository == 'slicedearth/zoneskein' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'pull_request' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Merge verified Dependabot updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidates=$(gh pr list --base main --author app/dependabot --limit 100 \
+            --json number,headRefOid,isCrossRepository,isDraft,reviewDecision,mergeStateStatus \
+            --jq '.[] | select(.isCrossRepository == false and .isDraft == false and
+              .mergeStateStatus == "CLEAN" and .reviewDecision != "CHANGES_REQUESTED") |
+              [.number, .headRefOid] | @tsv')
+
+          while read -r number sha; do
+            [[ -n "$number" ]] || continue
+            pr="repos/$GH_REPO/pulls/$number"
+            commit="repos/$GH_REPO/commits/$sha"
+
+            # Inspect metadata only. Never check out the update in a write-capable job.
+            change=$(gh api "$commit")
+            jq -e '
+              def pinned_action_update:
+                [.patch | strings | split("\n")[] |
+                  capture("^(?<sign>[-+])(?<step> +(- )?uses: [a-zA-Z0-9_./-]+)@[0-9a-f]{40}( +#.*)?$")] as $pins |
+                .additions > 0 and .additions == .deletions and ($pins | length) == .changes and
+                ([$pins[] | select(.sign == "-").step] == [$pins[] | select(.sign == "+").step]);
+
+              .author.login == "dependabot[bot]" and .committer.login == "web-flow" and
+              .commit.verification.verified == true and (.parents | length) == 1 and
+              (.files | length) > 0 and all(.files[];
+                .status == "modified" and
+                (.filename == "package.json" or .filename == "package-lock.json" or
+                 ((.filename | test("^\\.github/workflows/[^/]+\\.ya?ml$")) and pinned_action_update)))' \
+              <<< "$change" >/dev/null || continue
+
+            runs=$(gh api "$commit/check-runs?per_page=100")
+            jq -e '
+              .total_count == (.check_runs | length) and
+              ([.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .name] as $passed |
+                ["verify", "review", "Chromium", "Firefox", "WebKit", "Mobile Chromium", "Accessibility"] - $passed == []) and
+              any(.check_runs[]; .app.slug == "github-advanced-security" and
+                .name == "CodeQL" and .conclusion == "success") and
+              all(.check_runs[]; .conclusion == "success" or .conclusion == "neutral" or .conclusion == "skipped")' \
+              <<< "$runs" >/dev/null || continue
+
+            current=$(gh api "$pr")
+            jq -e --arg repo "$GH_REPO" --arg sha "$sha" --argjson files "$(jq '.files | length' <<< "$change")" '
+              .state == "open" and .draft == false and .mergeable_state == "clean" and
+              .base.ref == "main" and .head.repo.full_name == $repo and .head.sha == $sha and
+              .user.login == "dependabot[bot]" and .commits == 1 and .changed_files == $files and
+              (.head.ref | test("^dependabot/(npm_and_yarn|github_actions)/")) and
+              all(.labels[]; (.name | ascii_downcase) != "do-not-merge")' <<< "$current" >/dev/null || continue
+
+            echo "Eligible Dependabot update: #$number ($sha)"
+            if [[ "$DRY_RUN" == false ]]; then
+              gh api --method PUT "$pr/merge" -f sha="$sha" -f merge_method=merge | jq -e '.merged == true'
+            fi
+          done <<< "$candidates"

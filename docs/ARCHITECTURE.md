@@ -8,7 +8,7 @@ Routes are loaded with dynamic imports. The home shell remains small; protocol-h
 
 ## TypeScript toolchain
 
-Application, protocol, test, and build-configuration source is strict TypeScript or TSX. The `typescript7` npm alias selects stable TypeScript 7.0.2 for project type checking; its small JavaScript `tsc` launcher starts TypeScript 7's platform-native compiler implementation. The separately aliased official TypeScript 6 compatibility package supplies the JavaScript compiler API required by typescript-eslint until that parser supports TypeScript 7 directly; it does not compile the application. Vite transpiles and bundles the checked TypeScript and TSX into browser JavaScript because browsers do not execute TypeScript directly. The only tracked `.js` source is `eslint.config.js`, which configures linting rather than the application.
+Application, protocol, test, and build-configuration source is strict TypeScript or TSX. The `typescript7` npm alias selects stable TypeScript 7.1.2 for project type checking; its small JavaScript `tsc` launcher starts TypeScript 7's platform-native compiler implementation. The separately aliased official TypeScript 6 compatibility package supplies the JavaScript compiler API required by typescript-eslint until that parser supports TypeScript 7 directly; it does not compile the application. Vite transpiles and bundles the checked TypeScript and TSX into browser JavaScript because browsers do not execute TypeScript directly. The only tracked `.js` source is `eslint.config.js`, which configures linting rather than the application.
 
 ## Layering
 

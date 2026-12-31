@@ -103,16 +103,16 @@ These controls reduce accidental and ordinary abuse. Client-side controls cannot
 
 ### Get running
 
-Use Node.js 24.19.0 or a newer release satisfying `>=24.19.0`, with npm 12.0.2. The repository’s `.nvmrc` keeps local and hosted builds on the tested LTS release, while `package.json`, Netlify, and continuous integration pin the tested package-manager release.
+Use Node.js 26.15.1 and npm 12.2.3 to match the build environment. The repository’s `.nvmrc` keeps local and hosted builds on the tested LTS release, while `package.json`, Netlify, and continuous integration pin the tested package-manager release.
 
 ```sh
-npm install --global npm@12.0.2
+npm install --global npm@12.2.3
 npm --version
 npm ci
 npm run dev
 ```
 
-Application and protocol source is strict TypeScript. The `typescript7` npm alias selects stable TypeScript 7.0.2 for project type checking; its small JavaScript `tsc` launcher starts TypeScript 7’s platform-native compiler implementation. A separate `typescript` alias to the official TypeScript 6 compatibility package supplies the JavaScript compiler API required by typescript-eslint until it supports TypeScript 7 directly. It is a tooling dependency, not application source.
+Application and protocol source is strict TypeScript. The `typescript7` npm alias selects stable TypeScript 7.1.2 for project type checking; its small JavaScript `tsc` launcher starts TypeScript 7’s platform-native compiler implementation. A separate `typescript` alias to the official TypeScript 6 compatibility package supplies the JavaScript compiler API required by typescript-eslint until it supports TypeScript 7 directly. It is a tooling dependency, not application source.
 
 Vite transpiles and bundles checked TypeScript and TSX into browser JavaScript because browsers do not execute TypeScript directly. The only tracked `.js` source is the ESLint configuration.
 

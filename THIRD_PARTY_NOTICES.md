@@ -24,49 +24,46 @@ These are the IETF Trust's [Code Component terms](https://trustee.ietf.org/docum
 
 ZoneSkein’s original source is AGPL-3.0-only. The packages below are separate works and retain their own licences. The browser runtime dependency tree was reviewed at the versions locked for ZoneSkein 0.1.0. Vite and Rolldown are development dependencies, but their generated runtime helpers are distributed in the built browser artefacts, so their notices are included here as well.
 
-| Package                                           |        Version | Licence      | Source                                                                                         | Purpose                                    |
-| ------------------------------------------------- | -------------: | ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `@fontsource-variable/atkinson-hyperlegible-next` |          5.3.0 | OFL-1.1      | <https://github.com/fontsource/font-files/tree/main/fonts/variable/atkinson-hyperlegible-next> | Self-hosted interface typography           |
-| `@fontsource-variable/bricolage-grotesque`        |          5.3.0 | OFL-1.1      | <https://github.com/fontsource/font-files/tree/main/fonts/variable/bricolage-grotesque>        | Self-hosted display typography             |
-| `@dnsquery/dns-packet`                            |          6.1.1 | MIT          | <https://github.com/dnsquery/dns-packet>                                                       | DNS wire-message encoding and decoding     |
-| `@noble/curves`                                   |          2.4.0 | MIT          | <https://github.com/paulmillr/noble-curves>                                                    | Ed448 DNSSEC signature verification        |
-| `@noble/hashes`                                   |          2.4.0 | MIT          | <https://github.com/paulmillr/noble-hashes>                                                    | Transitive SHAKE256 for Ed448              |
-| `@peculiar/asn1-schema`                           |         2.11.1 | MIT          | <https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/schema>                  | ASN.1 schema parsing and serialisation     |
-| `@peculiar/asn1-x509`                             |         2.11.1 | MIT          | <https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/x509>                    | X.509 certificate structures               |
-| `@peculiar/utils`                                 |          2.0.3 | MIT          | <https://github.com/PeculiarVentures/pvtsutils>                                                | Transitive bounded byte utilities          |
-| `@leichtgewicht/ip-codec`                         |          2.0.5 | MIT          | <https://github.com/martinheidegger/ip-codec>                                                  | Transitive IP wire codec                   |
-| `asn1js`                                          |          3.1.0 | BSD-3-Clause | <https://github.com/PeculiarVentures/ASN1.js>                                                  | Transitive ASN.1 runtime                   |
-| `utf8-codec`                                      |          1.0.0 | MIT          | <https://github.com/martinheidegger/utf8-codec>                                                | Transitive UTF-8 wire codec                |
-| `cidr-tools`                                      |         13.0.4 | BSD-2-Clause | <https://github.com/silverwind/cidr-tools>                                                     | Safe CIDR normalisation and coalescing     |
-| `cidr-regex`                                      |          7.1.2 | BSD-2-Clause | <https://github.com/silverwind/cidr-regex>                                                     | Transitive strict CIDR validation          |
-| `ip-bigint`                                       |         10.0.4 | BSD-2-Clause | <https://github.com/silverwind/ip-bigint>                                                      | Transitive integer CIDR operations         |
-| `d3-color`                                        |          3.1.1 | ISC          | <https://github.com/d3/d3-color>                                                               | Transitive graph colour interpolation      |
-| `d3-dispatch`                                     |          3.0.2 | ISC          | <https://github.com/d3/d3-dispatch>                                                            | Transitive graph event dispatch            |
-| `d3-drag`                                         |          3.0.1 | ISC          | <https://github.com/d3/d3-drag>                                                                | Evidence-graph node dragging               |
-| `d3-ease`                                         |          3.0.2 | BSD-3-Clause | <https://github.com/d3/d3-ease>                                                                | Transitive graph transition easing         |
-| `d3-force`                                        |          3.0.1 | ISC          | <https://github.com/d3/d3-force>                                                               | Evidence-graph force layout                |
-| `d3-interpolate`                                  |          3.0.2 | ISC          | <https://github.com/d3/d3-interpolate>                                                         | Transitive graph interpolation             |
-| `d3-quadtree`                                     |          3.0.2 | ISC          | <https://github.com/d3/d3-quadtree>                                                            | Transitive force-layout spatial index      |
-| `d3-selection`                                    |          3.0.1 | ISC          | <https://github.com/d3/d3-selection>                                                           | Evidence-graph SVG interaction             |
-| `d3-timer`                                        |          3.0.2 | ISC          | <https://github.com/d3/d3-timer>                                                               | Transitive graph scheduling                |
-| `d3-transition`                                   |          3.0.2 | ISC          | <https://github.com/d3/d3-transition>                                                          | Transitive zoom transition support         |
-| `d3-zoom`                                         |          3.0.1 | ISC          | <https://github.com/d3/d3-zoom>                                                                | Evidence-graph pan and zoom                |
-| `fflate`                                          |          0.8.3 | MIT          | <https://github.com/101arrowz/fflate>                                                          | Bounded local report archive expansion     |
-| `idb`                                             |          8.0.4 | ISC          | <https://github.com/jakearchibald/idb>                                                         | Explicitly enabled IndexedDB snapshots     |
-| `html-entities`                                   |          2.6.0 | MIT          | <https://github.com/mdevils/html-entities>                                                     | Transitive Markdown entity codec           |
-| `ipaddr.js`                                       |          2.5.0 | MIT          | <https://github.com/whitequark/ipaddr.js>                                                      | IPv4 and IPv6 parsing and validation       |
-| `marked`                                          | 17.0.6, 18.3.0 | MIT          | <https://github.com/markedjs/marked>                                                           | Document rendering and export safety tests |
-| `marked-react`                                    |          4.0.1 | MIT          | <https://github.com/sibiraj-s/marked-react>                                                    | Semantic public-document rendering         |
-| `pvtsutils`                                       |          1.3.6 | MIT          | <https://github.com/PeculiarVentures/pvtsutils>                                                | Transitive ASN.1 byte utilities            |
-| `pvutils`                                         |          1.2.0 | MIT          | <https://github.com/PeculiarVentures/pvutils>                                                  | Transitive ASN.1 utilities                 |
-| `react`                                           |         19.3.1 | MIT          | <https://github.com/facebook/react>                                                            | User interface runtime                     |
-| `react-dom`                                       |         19.3.1 | MIT          | <https://github.com/facebook/react>                                                            | Browser rendering                          |
-| `saxes`                                           |          6.0.0 | ISC          | <https://github.com/lddubeau/saxes>                                                            | Streaming XML and SVG parsing              |
-| `scheduler`                                       |         0.28.0 | MIT          | <https://github.com/facebook/react>                                                            | Transitive React scheduling runtime        |
-| `tslib`                                           |          2.9.1 | 0BSD         | <https://github.com/microsoft/tslib>                                                           | Transitive TypeScript runtime helpers      |
-| `vite`                                            |          8.4.0 | MIT          | <https://github.com/vitejs/vite>                                                               | Generated module-preload helper            |
-| `xmlchars`                                        |          2.2.0 | MIT          | <https://github.com/lddubeau/xmlchars>                                                         | Transitive XML character tables            |
-| `rolldown`                                        |          1.3.4 | MIT          | <https://github.com/rolldown/rolldown>                                                         | Generated module runtime helpers           |
+| Package                                           |        Version | Licence      | Source                                                                                                | Purpose                                    |
+| ------------------------------------------------- | -------------: | ------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `@fontsource-variable/atkinson-hyperlegible-next` |          6.0.1 | OFL-1.1      | <https://github.com/fontsource/font-files/tree/main/fonts/google/variable/atkinson-hyperlegible-next> | Self-hosted interface typography           |
+| `@fontsource-variable/bricolage-grotesque`        |          6.0.3 | OFL-1.1      | <https://github.com/fontsource/font-files/tree/main/fonts/google/variable/bricolage-grotesque>        | Self-hosted display typography             |
+| `@dnsquery/dns-packet`                            |          6.1.1 | MIT          | <https://github.com/dnsquery/dns-packet>                                                              | DNS wire-message encoding and decoding     |
+| `@noble/curves`                                   |          2.5.2 | MIT          | <https://github.com/paulmillr/noble-curves>                                                           | Ed448 DNSSEC signature verification        |
+| `@noble/hashes`                                   |          2.5.1 | MIT          | <https://github.com/paulmillr/noble-hashes>                                                           | Transitive SHAKE256 for Ed448              |
+| `@peculiar/asn1-schema`                           |          3.3.0 | MIT          | <https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/schema>                         | ASN.1 schema parsing and serialisation     |
+| `@peculiar/asn1-x509`                             |          3.3.0 | MIT          | <https://github.com/PeculiarVentures/asn1-schema/tree/master/packages/x509>                           | X.509 certificate structures               |
+| `@peculiar/utils`                                 |          4.2.0 | MIT          | <https://github.com/PeculiarVentures/pvtsutils>                                                       | Transitive bounded byte utilities          |
+| `@leichtgewicht/ip-codec`                         |          2.0.5 | MIT          | <https://github.com/martinheidegger/ip-codec>                                                         | Transitive IP wire codec                   |
+| `asn1js`                                          |          4.1.0 | BSD-3-Clause | <https://github.com/PeculiarVentures/ASN1.js>                                                         | Transitive ASN.1 runtime                   |
+| `utf8-codec`                                      |          1.0.0 | MIT          | <https://github.com/martinheidegger/utf8-codec>                                                       | Transitive UTF-8 wire codec                |
+| `cidr-tools`                                      |         13.0.4 | BSD-2-Clause | <https://github.com/silverwind/cidr-tools>                                                            | Safe CIDR normalisation and coalescing     |
+| `cidr-regex`                                      |          7.1.2 | BSD-2-Clause | <https://github.com/silverwind/cidr-regex>                                                            | Transitive strict CIDR validation          |
+| `ip-bigint`                                       |         10.0.4 | BSD-2-Clause | <https://github.com/silverwind/ip-bigint>                                                             | Transitive integer CIDR operations         |
+| `d3-color`                                        |          3.1.1 | ISC          | <https://github.com/d3/d3-color>                                                                      | Transitive graph colour interpolation      |
+| `d3-dispatch`                                     |          3.0.2 | ISC          | <https://github.com/d3/d3-dispatch>                                                                   | Transitive graph event dispatch            |
+| `d3-drag`                                         |          3.0.1 | ISC          | <https://github.com/d3/d3-drag>                                                                       | Evidence-graph node dragging               |
+| `d3-ease`                                         |          3.0.2 | BSD-3-Clause | <https://github.com/d3/d3-ease>                                                                       | Transitive graph transition easing         |
+| `d3-force`                                        |          3.0.1 | ISC          | <https://github.com/d3/d3-force>                                                                      | Evidence-graph force layout                |
+| `d3-interpolate`                                  |          3.0.2 | ISC          | <https://github.com/d3/d3-interpolate>                                                                | Transitive graph interpolation             |
+| `d3-quadtree`                                     |          3.0.2 | ISC          | <https://github.com/d3/d3-quadtree>                                                                   | Transitive force-layout spatial index      |
+| `d3-selection`                                    |          3.0.1 | ISC          | <https://github.com/d3/d3-selection>                                                                  | Evidence-graph SVG interaction             |
+| `d3-timer`                                        |          3.0.2 | ISC          | <https://github.com/d3/d3-timer>                                                                      | Transitive graph scheduling                |
+| `d3-transition`                                   |          3.0.2 | ISC          | <https://github.com/d3/d3-transition>                                                                 | Transitive zoom transition support         |
+| `d3-zoom`                                         |          3.0.1 | ISC          | <https://github.com/d3/d3-zoom>                                                                       | Evidence-graph pan and zoom                |
+| `fflate`                                          |          0.8.4 | MIT          | <https://github.com/101arrowz/fflate>                                                                 | Bounded local report archive expansion     |
+| `idb`                                             |          8.0.4 | ISC          | <https://github.com/jakearchibald/idb>                                                                | Explicitly enabled IndexedDB snapshots     |
+| `html-entities`                                   |          2.6.3 | MIT          | <https://github.com/mdevils/html-entities>                                                            | Transitive Markdown entity codec           |
+| `ipaddr.js`                                       |          2.5.0 | MIT          | <https://github.com/whitequark/ipaddr.js>                                                             | IPv4 and IPv6 parsing and validation       |
+| `marked`                                          | 17.0.6, 18.4.5 | MIT          | <https://github.com/markedjs/marked>                                                                  | Document rendering and export safety tests |
+| `marked-react`                                    |          4.0.1 | MIT          | <https://github.com/sibiraj-s/marked-react>                                                           | Semantic public-document rendering         |
+| `react`                                           |         19.3.1 | MIT          | <https://github.com/facebook/react>                                                                   | User interface runtime                     |
+| `react-dom`                                       |         19.3.1 | MIT          | <https://github.com/facebook/react>                                                                   | Browser rendering                          |
+| `saxes`                                           |          6.0.0 | ISC          | <https://github.com/lddubeau/saxes>                                                                   | Streaming XML and SVG parsing              |
+| `scheduler`                                       |         0.28.0 | MIT          | <https://github.com/facebook/react>                                                                   | Transitive React scheduling runtime        |
+| `vite`                                            |          8.4.6 | MIT          | <https://github.com/vitejs/vite>                                                                      | Generated module-preload helper            |
+| `xmlchars`                                        |          2.2.0 | MIT          | <https://github.com/lddubeau/xmlchars>                                                                | Transitive XML character tables            |
+| `rolldown`                                        |          1.6.0 | MIT          | <https://github.com/rolldown/rolldown>                                                                | Generated module runtime helpers           |
 
 ## Licence texts
 
@@ -494,61 +491,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### `pvtsutils`
-
-```text
-MIT License
-
-Copyright (c) 2017-2024 Peculiar Ventures, LLC
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### `pvutils`
-
-```text
-MIT License
-
-Copyright (c) 2016-2019, Peculiar Ventures
-All rights reserved.
-
-Author 2016-2019, Yury Strozhevsky
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ### `saxes`
 
 The v6.0.0 source release includes the following notices for `saxes`, the
@@ -607,23 +549,6 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-### `tslib`
-
-```text
-Copyright (c) Microsoft Corporation.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ### `xmlchars`
@@ -870,8 +795,7 @@ end of terms and conditions
 The licenses of externally maintained libraries from which parts of the Software is derived are listed [here](https://github.com/rolldown/rolldown/blob/main/THIRD-PARTY-LICENSE).
 ```
 
-Rolldown’s installed `THIRD-PARTY-LICENSE` is reproduced verbatim below for
-the Rollup- and esbuild-derived runtime helpers.
+The following extracts from Rolldown’s `THIRD-PARTY-LICENSE` cover the Rollup- and esbuild-derived runtime helpers. The complete file, including notices for build tooling, is in the corresponding-source archive at `vendor/npm/rolldown/THIRD-PARTY-LICENSE`.
 
 ```text
 The MIT License (MIT)
