@@ -37,6 +37,15 @@ npm run test:e2e
 
 Add focused unit tests for parsers, protocol transformations, bounds, and negative cases. Use fixed seeds and bounded run counts for property tests so failures are reproducible. Browser tests should mock DNS-over-HTTPS and cover only critical workflows. The browser gate runs those workflows in Chromium, Firefox, WebKit, and a mobile Chromium viewport, plus a dedicated Chromium accessibility audit across every static route.
 
+## Dependency updates
+
+Dependabot auto-merge checks open updates after the browser suite passes and
+again daily. It accepts a single signed Dependabot commit against `main`
+that updates npm manifests or GitHub Actions pins, including major releases.
+The required checks and branch rules still apply. Add the `do-not-merge`
+label to hold an update. A manual run lists eligible pull requests without
+merging unless you clear **List eligible updates without merging**.
+
 ## Protocol changes
 
 For DNSSEC, SPF, DMARC, DKIM, CAA, wire parsing, or zone syntax changes:
