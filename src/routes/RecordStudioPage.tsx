@@ -11,7 +11,7 @@ import {
   type RecordAuthoringDiagnostic,
 } from '../core/zone/authoring';
 import { lintZoneSnippet } from '../core/zone/lint';
-import type { ZoneDiagnostic, ZoneDocument, ZoneSeverity } from '../core/zone/types';
+import type { ZoneDocument, ZoneSeverity } from '../core/zone/types';
 
 const MAX_WORKING_RECORDS = 256;
 const MAX_WORKING_SET_CHARACTERS = 262_144;
@@ -1003,7 +1003,7 @@ export function RecordStudioPage({ onCreateWorkspace }: RecordStudioPageProps = 
                     </tr>
                   </thead>
                   <tbody>
-                    {lintDocument.diagnostics.map((diagnostic: ZoneDiagnostic, index) => (
+                    {lintDocument.diagnostics.map((diagnostic, index) => (
                       <tr
                         key={`${diagnostic.rule}-${String(diagnostic.line)}-${String(index)}`}
                       >

@@ -27,8 +27,8 @@ The committed `netlify.toml` uses:
   publish = "dist"
 ```
 
-Node.js 24.19.0 is pinned consistently in `netlify.toml`, `.nvmrc`, and the
-quality workflow. npm 12.0.2 is pinned through Netlify's `NPM_VERSION`, the
+Node.js 26.15.1 is pinned consistently in `netlify.toml`, `.nvmrc`, and the
+quality workflow. npm 12.2.3 is pinned through Netlify's `NPM_VERSION`, the
 package-manager declaration, and an explicit continuous-integration setup
 step. Production dependencies and build tools are locked by `package-lock.json`.
 
@@ -59,9 +59,9 @@ artefact: it contains exactly `dist`, `netlify/functions/quad9-doh.ts`,
 `zoneskein-corresponding-source.tar.gz` is the machine-readable source used for
 the build, including all production package source distributions and the Vite
 and Rolldown package source for helpers emitted into the browser assets, and is
-capped at 5 MiB plus 32 KiB. The static archive is capped at 6 MiB and the
+capped at 5 MiB plus 256 KiB. The static archive is capped at 6 MiB and the
 complete deployment archive at 8 MiB. The independently checked, uncompressed
-`dist` file set is capped at 7 MiB plus 96 KiB because it contains the source
+`dist` file set is capped at 7 MiB plus 320 KiB because it contains the source
 archive as well as the browser assets and public documents.
 
 The workflow also produces a bounded CycloneDX software bill of materials and a

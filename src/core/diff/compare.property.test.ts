@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { parseZoneSnippet, ZONE_ANALYSIS_LIMITS } from '../zone/parser';
@@ -84,8 +84,8 @@ function parseRecordSet(records: readonly GeneratedRecord[]): ZoneDocument {
 }
 
 describe('semantic comparison properties', () => {
-  it('preserves identity when a generated valid record set is reordered', () => {
-    fc.assert(
+  it('preserves identity when a generated valid record set is reordered', async () => {
+    await fc.assert(
       fc.property(validRecordSetArbitrary, (records) => {
         const before = parseRecordSet(records);
         const after = parseRecordSet([...records].reverse());
@@ -104,8 +104,8 @@ describe('semantic comparison properties', () => {
     );
   });
 
-  it('compares generated valid record sets deterministically within the change bound', () => {
-    fc.assert(
+  it('compares generated valid record sets deterministically within the change bound', async () => {
+    await fc.assert(
       fc.property(
         validRecordSetArbitrary,
         validRecordSetArbitrary,

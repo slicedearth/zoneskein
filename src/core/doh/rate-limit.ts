@@ -259,7 +259,7 @@ export class BrowserRateLimiter {
     } catch {
       // Rate limiting remains local when cross-tab messaging is unavailable.
     }
-    this.#channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
+    this.#channel?.addEventListener('message', (event) => {
       this.#receive(event.data);
     });
     this.#loadPersisted(this.#time());

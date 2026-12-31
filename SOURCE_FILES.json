@@ -326,6 +326,7 @@
   "src/vite-env.d.ts",
   "tests/build/local-codeql.test.ts",
   "tests/build/source-archive.test.ts",
+  "tests/build/x509.test.ts",
   "tests/e2e/accessibility.spec.ts",
   "tests/e2e/app.spec.ts",
   "tests/functions/quad9-doh.test.ts",

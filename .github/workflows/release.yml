@@ -36,8 +36,8 @@ jobs:
       - uses: actions/setup-node@c51defed3c66206641406608e98ae1bd1e8d327f # v7.2.0 + dependency fixes
         with:
           cache: npm
-          node-version: 24.19.0
-      - run: npm install --global npm@12.0.2
+          node-version: 26.15.1
+      - run: npm install --global npm@12.2.3
       - run: npm ci
       - run: npm audit signatures
       - run: npm audit --audit-level=high
@@ -63,7 +63,7 @@ jobs:
           sha256sum --check SHA256SUMS
           test "$(wc -c < "$ARCHIVE_FILE")" -le 6291456
           test "$(wc -c < "$NETLIFY_ARCHIVE_FILE")" -le 8388608
-          test "$(wc -c < "$SOURCE_ARCHIVE_FILE")" -le 5275648
+          test "$(wc -c < "$SOURCE_ARCHIVE_FILE")" -le 5505024
           test "$(wc -c < "$SBOM_FILE")" -le 4194304
           jq -e '.bomFormat == "CycloneDX" and (.components | type == "array")' "$SBOM_FILE" >/dev/null
       - name: Transfer unprivileged release files

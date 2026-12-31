@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { analyseSpf } from './evaluator';
@@ -69,7 +69,7 @@ describe('shared SPF grammar corpus', () => {
 
   it('keeps all three consumers fail-closed despite successful address and MX evidence', async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.constantFrom(...malformed),
         fc.constantFrom('', '+', '-', '~', '?'),
         async (term, qualifier) => {

@@ -552,8 +552,7 @@ export function wireQuestionMatches(
   const expected = safeExpectedName(expectedName);
   const question = parsed?.questions[0];
   return (
-    parsed !== null &&
-    parsed.id === 0 &&
+    parsed?.id === 0 &&
     (parsed.flags & 0x8000) !== 0 &&
     (parsed.flags & 0x7800) === 0 &&
     (parsed.flags & 0x0200) === 0 &&

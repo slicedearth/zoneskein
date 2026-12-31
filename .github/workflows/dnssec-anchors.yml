@@ -22,5 +22,5 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@c51defed3c66206641406608e98ae1bd1e8d327f # v7.2.0 + dependency fixes
         with:
-          node-version: 24.19.0
+          node-version: 26.15.1
       - run: npm run check:dnssec-anchors

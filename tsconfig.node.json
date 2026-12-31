@@ -27,6 +27,7 @@
     "playwright.config.ts",
     "netlify/functions/**/*.ts",
     "scripts/**/*.ts",
+    "src/core/mail/certificate.ts",
     "src/seo.ts",
     "src/test/ech-fixture.ts",
     "src/test/root-dnskey-capture.ts",

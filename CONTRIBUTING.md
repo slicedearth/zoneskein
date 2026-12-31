@@ -21,7 +21,7 @@ contributor licence agreement.
 ## Development
 
 ```sh
-npm install --global npm@12.0.2
+npm install --global npm@12.2.3
 npm --version
 npm ci
 npm audit signatures

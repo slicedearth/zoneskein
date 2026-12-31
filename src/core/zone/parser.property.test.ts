@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { parseZoneSnippet, ZONE_ANALYSIS_LIMITS } from './parser';
@@ -33,8 +33,8 @@ function sourceBeyond(resource: ZoneResource, overage: number): string {
 }
 
 describe('zone parser properties', () => {
-  it('parses arbitrary bounded text deterministically without exceeding output bounds', () => {
-    fc.assert(
+  it('parses arbitrary bounded text deterministically without exceeding output bounds', async () => {
+    await fc.assert(
       fc.property(arbitraryZoneText, (source) => {
         const first = parseZoneSnippet(source, { origin: 'example.test' });
         const second = parseZoneSnippet(source, { origin: 'example.test' });
@@ -66,8 +66,8 @@ describe('zone parser properties', () => {
 
   it.each<ZoneResource>(['characters', 'diagnostics', 'records', 'statements', 'tokens'])(
     'retains no prefix records after the %s limit is exhausted',
-    (resource) => {
-      fc.assert(
+    async (resource) => {
+      await fc.assert(
         fc.property(fc.integer({ max: 3, min: 1 }), (overage) => {
           const document = parseZoneSnippet(sourceBeyond(resource, overage), {
             origin: 'example.test',
