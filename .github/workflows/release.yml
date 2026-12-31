@@ -33,7 +33,7 @@ jobs:
           test "$(git rev-list -n 1 "refs/tags/$RELEASE_TAG")" = "$RELEASE_REVISION"
           git fetch --no-tags origin main:refs/remotes/origin/main
           git merge-base --is-ancestor "$RELEASE_REVISION" refs/remotes/origin/main
-      - uses: actions/setup-node@c51defed3c66206641406608e98ae1bd1e8d327f # v7.2.0 + dependency fixes
+      - uses: actions/setup-node@ebcb37d84df9ac7f6d8499870d7b519060d3c7f1 # v7.2.0 + dependency fixes
         with:
           cache: npm
           node-version: 26.15.1
